@@ -323,7 +323,8 @@ fun AppNavigation(token: String, onLogout: () -> Unit) {
     var selectedTab by remember { mutableStateOf(0) }
 
     var servers by remember { mutableStateOf<List<ServerResponse>>(emptyList()) }
-    var serverPings by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var serverPings by remember(token, DevRoutes.ru) { mutableStateOf<Map<String, RouteCheck>>(emptyMap()) }
+    var pingRevision by remember { mutableStateOf(0) }
     val appContext = androidx.compose.ui.platform.LocalContext.current
     // Сохранённый профиль — сразу, без «Загрузка…»; ниже обновляется с сервера
     var user by remember { mutableStateOf(ProfileCache.user(appContext)) }
@@ -406,7 +407,7 @@ fun AppNavigation(token: String, onLogout: () -> Unit) {
                     } catch (e: Exception) {
                         android.util.Log.w("AppNavigation", "refresh account failed: ${e.message}")
                     }
-                    if (!isConnected) serverPings = measureAllPings(servers)
+                    pingRevision++
                 } finally {
                     isRefreshingPings = false
                 }
@@ -414,11 +415,9 @@ fun AppNavigation(token: String, onLogout: () -> Unit) {
         }
     }
 
-    if (BuildConfig.DEBUG) {
-        LaunchedEffect(servers, DevRoutes.ru) {
-            serverPings = emptyMap()
-            serverPings = measureAllPings(servers)
-        }
+    val busy by ConnectionManager.isConnecting
+    LaunchedEffect(token, servers, DevRoutes.ru, pingRevision, isConnected, busy) {
+        if (!isConnected && !busy && servers.isNotEmpty()) serverPings = measureAllPings(servers)
     }
 
     LaunchedEffect(token) {
@@ -432,7 +431,6 @@ fun AppNavigation(token: String, onLogout: () -> Unit) {
                     result.firstOrNull { it.displayName(language) == VpnManager.connectedServerName }
                         ?.let { ConnectionManager.connectedServer.value = it }
                 }
-                if (!BuildConfig.DEBUG) scope.launch { serverPings = measureAllPings(result) }
             } catch (e: Exception) {
                 handleAuthError(e)
             } finally { isLoadingServers = false }

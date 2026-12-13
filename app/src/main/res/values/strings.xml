@@ -446,6 +446,15 @@
     <string name="home_title_blocked">Интернет заблокирован</string>
     <string name="home_sub_off">Выберите сервер или нажмите кнопку</string>
     <string name="home_servers_label">// СЕРВЕРЫ</string>
+    <string name="route_warning_title">Подключение может не пройти</string>
+    <string name="route_warning">Последняя проверка «%1$s» не прошла. Попробовать ещё раз?</string>
+    <string name="route_warning_switch">Последняя проверка «%1$s» не прошла. При переключении текущее соединение прервётся.</string>
+    <string name="route_try">Попробовать</string>
+    <string name="route_new_key">Нет ответа. Пробуем с новым ключом…</string>
+    <string name="route_unknown">Не проверено</string>
+    <string name="route_no_reply">Нет ответа</string>
+    <string name="route_no_traffic">Сбой VPN</string>
+    <string name="route_recent">Отвечал</string>
     <string name="relay_label">Релей</string>
     <string name="relay_moscow">Москва</string>
     <string name="home_servers_title">Где подключиться</string>

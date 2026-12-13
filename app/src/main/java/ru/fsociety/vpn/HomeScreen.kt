@@ -36,8 +36,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ru.fsociety.vpn.ui.theme.*
@@ -54,28 +52,6 @@ fun formatBytes(bytes: Long, context: Context): String {
         else                    -> "$bytes $b"
     }
 }
-
-suspend fun measurePing(serverId: String, servers: List<ServerResponse>): Int =
-    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val server = servers.firstOrNull { it.id == serverId } ?: return@withContext 999
-        val routed = if (BuildConfig.DEBUG) DevRoutes.endpoint(server, DevRoutes.ru) else null
-        val parts = (routed ?: server.endpoint)?.split(":") ?: return@withContext 999
-        val host = parts.firstOrNull()?.takeIf { it.isNotEmpty() } ?: return@withContext 999
-        val port = parts.getOrNull(1)?.toIntOrNull() ?: 443
-        fun tcpPing(p: Int): Int? = try {
-            val start = System.currentTimeMillis()
-            java.net.Socket().use { it.connect(java.net.InetSocketAddress(host, p), 2000) }
-            (System.currentTimeMillis() - start).toInt()
-        } catch (_: Exception) { null }
-        // Все порты проверяются одновременно (раньше по очереди, до 3×2 с на сервер),
-        // результат берётся в порядке приоритета: порт сервера → 443 → 22.
-        kotlinx.coroutines.coroutineScope {
-            val main = async { tcpPing(port) }
-            val https = if (port != 443) async { tcpPing(443) } else null
-            val ssh = async { tcpPing(22) }
-            main.await() ?: https?.await() ?: ssh.await() ?: 999
-        }
-    }
 
 /**
  * Выбор сервера на главном экране живёт дольше самого экрана (вкладки переключаются через
@@ -128,28 +104,27 @@ private object Favorites {
  */
 fun autoSelectServer(
     servers: List<ServerResponse>,
-    pings: Map<String, Int>,
+    pings: Map<String, RouteCheck>,
     wireguardOnly: Boolean = false
 ): ServerResponse? =
     servers
         .filter { it.canConnect && it.allow_auto_connect && it.server_type != "bypass" }  // режим РФ — не VPN, только вручную
         .filter { !it.isReserve }   // резервные — только если пользователь сам выбрал (юзер 2026-11-09)
         .filter { !wireguardOnly || it.server_type == "wireguard" }
-        .minByOrNull { pings[it.id] ?: 999 }
-
-/** Пинги всех серверов параллельно; возвращаются разом, чтобы в списке появлялись одновременно. */
-suspend fun measureAllPings(servers: List<ServerResponse>): Map<String, Int> =
-    kotlinx.coroutines.coroutineScope {
-        servers.map { server -> async { server.id to measurePing(server.id, servers) } }
-            .awaitAll()
-            .toMap()
-    }
+        .filterNot { RouteHistory.current(it, pings[it.id]).failed() }
+        .minByOrNull {
+            when (val result = RouteHistory.current(it, pings[it.id])) {
+                RouteCheck.Verified -> 0
+                is RouteCheck.Tcp -> result.ms
+                else -> Int.MAX_VALUE
+            }
+        }
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     servers: List<ServerResponse>,
-    serverPings: Map<String, Int>,
+    serverPings: Map<String, RouteCheck>,
     isLoadingServers: Boolean,
     isConnected: Boolean,
     connectedServer: ServerResponse?,
@@ -179,8 +154,28 @@ fun HomeScreen(
         .getString("language", "ru") ?: "ru"
     val strMs = stringResource(R.string.unit_ms)
 
+    var warning by remember(DevRoutes.ru) { mutableStateOf<String?>(null) }
     fun connect(server: ServerResponse) {
-        ConnectionManager.requestConnect(server)
+        if (RouteHistory.current(server, serverPings[server.id]).failed()) warning = server.id
+        else ConnectionManager.requestConnect(server)
+    }
+    warning?.let { id ->
+        val target = servers.firstOrNull { it.id == id && it.canConnect }
+        AlertDialog(
+            onDismissRequest = { warning = null },
+            title = { Text(stringResource(R.string.route_warning_title)) },
+            text = { Text(stringResource(if (isConnected) R.string.route_warning_switch
+                else R.string.route_warning, target?.displayName(lang).orEmpty())) },
+            confirmButton = {
+                TextButton(enabled = target != null && !isConnecting && !isDisconnecting, onClick = {
+                    warning = null
+                    target?.let { ConnectionManager.requestConnect(it) }
+                }) { Text(stringResource(R.string.route_try)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { warning = null }) { Text(stringResource(R.string.home_btn_cancel)) }
+            }
+        )
     }
 
     // Системное окно «Разрешить VPN»: конфиг ждёт в ConnectionManager.pending (переживает
@@ -205,22 +200,24 @@ fun HomeScreen(
     // Сервер для кнопки «Подключить»: выбранный вручную; если не выбирали (подключались из шторки или
     // автоподключением) — тот, к которому были подключены, иначе автовыбор. Берётся из свежего списка:
     // сервер мог стать недоступным (техработы, подписка) — тогда кнопка гаснет.
-    val selectedFresh = (selectedServer ?: connectedServer ?: autoSelectServer(servers, serverPings))
+    val checks = servers.associate { it.id to RouteHistory.current(it, serverPings[it.id]) }
+    val automatic = autoSelectServer(servers, serverPings)
+    val selectedFresh = (connectedServer ?: (if (userPickedServer) selectedServer else automatic))
         ?.let { s -> servers.find { it.id == s.id } ?: s }
 
-    LaunchedEffect(servers, serverPings) {
+    LaunchedEffect(automatic, isConnected, userPickedServer) {
         // Пока пользователь не выбрал сервер вручную, выбор пересчитывается по мере прихода пингов
         if (!userPickedServer && servers.isNotEmpty() && !isConnected) {
-            autoSelectServer(servers, serverPings)?.let { selectedServer = it }
+            selectedServer = automatic
         }
     }
 
     // Открыли из уведомления «Подключить» (не было разрешения VPN) — подключаемся, когда есть список
-    LaunchedEffect(autoConnectRequested, servers) {
-        if (!autoConnectRequested || servers.isEmpty()) return@LaunchedEffect
+    LaunchedEffect(autoConnectRequested, servers, serverPings) {
+        if (!autoConnectRequested || servers.isEmpty() || serverPings.isEmpty()) return@LaunchedEffect
         autoConnectRequested = false
         if (isConnected || isConnecting) return@LaunchedEffect
-        selectedFresh?.takeIf { it.canConnect }?.let { connect(it) }
+        automatic?.let { ConnectionManager.requestConnect(it) }
     }
 
     LaunchedEffect(Unit) {
@@ -375,9 +372,9 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     if (isConnected && connectedServer != null) {
-                        val connectedPing = serverPings[connectedServer.id]
+                        val connectedPing = (checks[connectedServer.id] as? RouteCheck.Tcp)?.ms
                         Text(
-                            if (connectedPing == null || connectedPing >= 999) "● ${connectedServer.displayName(lang)}"
+                            if (connectedPing == null) "● ${connectedServer.displayName(lang)}"
                             else "● ${connectedServer.displayName(lang)} · ${connectedPing}$strMs",
                             color = Accent, fontSize = 11.sp, lineHeight = 16.sp, fontFamily = FontFamily.Monospace,
                             maxLines = 2, overflow = TextOverflow.Ellipsis
@@ -393,7 +390,8 @@ fun HomeScreen(
                         // Куда подключит кнопка (или куда подключаемся)
                         val target = if (isConnecting) connectingTo ?: selectedFresh else selectedFresh
                         Text(
-                            target?.let { "→ " + it.displayName(lang) } ?: stringResource(R.string.home_sub_off),
+                            target?.let { "→ " + it.displayName(lang) } ?: stringResource(
+                                if (serverPings.isEmpty()) R.string.home_sub_off else R.string.home_no_servers),
                             color = TextMuted, fontSize = 11.sp, lineHeight = 16.sp, fontFamily = FontFamily.Monospace,
                             maxLines = 2, overflow = TextOverflow.Ellipsis
                         )
@@ -520,7 +518,7 @@ fun HomeScreen(
                     key(server.id) {
                         ServerRow(
                             server = server,
-                            ping = serverPings[server.id],
+                            ping = checks[server.id],
                             isThisConnected = connectedServer?.id == server.id && isConnected,
                             isSelected = selectedServer?.id == server.id,
                             isFavorite = favoriteServers.contains(server.id),
@@ -607,7 +605,7 @@ fun HomeScreen(
 @Composable
 private fun ServerRow(
     server: ServerResponse,
-    ping: Int?,
+    ping: RouteCheck?,
     isThisConnected: Boolean,
     isSelected: Boolean,
     isFavorite: Boolean,
@@ -695,21 +693,26 @@ private fun ServerRow(
                     if (server.access_block.code == "maintenance") R.string.home_status_maintenance
                     else R.string.home_status_blocked)
                 server.subscription_required -> stringResource(R.string.home_status_subscription)
-                server.hasWarning    -> "⚠ ${ping?.let { if (it >= 999) "—" else "$it$strMs" } ?: "..."}"
                 // без сервера — пинговать нечего
                 server.server_type == "bypass" -> stringResource(R.string.home_status_bypass)
                 ping == null         -> "● ..."
-                ping >= 999          -> "● —"
-                else                 -> "● $ping$strMs"
+                ping == RouteCheck.NoReply -> stringResource(R.string.route_no_reply)
+                ping == RouteCheck.NoTraffic -> stringResource(R.string.route_no_traffic)
+                ping == RouteCheck.Unknown -> stringResource(R.string.route_unknown)
+                ping == RouteCheck.Verified -> stringResource(R.string.route_recent)
+                ping is RouteCheck.Tcp -> "TCP " + ping.ms + strMs
+                else -> "—"
             },
             color = when {
                 isThisConnected      -> Accent
                 server.isUnavailable -> TextMuted
                 !server.canConnect   -> TextMuted
-                server.hasWarning    -> Warn
-                ping == null || ping >= 999 -> TextMuted
-                ping < 100  -> Accent
-                ping < 200  -> Warn
+                ping.failed() -> ErrorRed
+                server.hasWarning -> Warn
+                ping == RouteCheck.Verified -> Accent
+                ping !is RouteCheck.Tcp -> TextMuted
+                ping.ms < 100 -> Accent
+                ping.ms < 200 -> Warn
                 else        -> ErrorRed
             },
             fontSize = 10.sp, fontFamily = FontFamily.Monospace
