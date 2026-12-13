@@ -238,7 +238,6 @@ object ConnectionManager {
         setWantConnected(false)
         prefs().edit().remove(PREF_LAST_SERVER).apply()
         ConfigCache.clearAll(app)
-        RouteHistory.clear()
         pending.value = null
         permissionRequested = false
         stopTunnels()
@@ -295,7 +294,7 @@ object ConnectionManager {
         AppLog.i("подключение: ${server.server_type} ${server.id}${if (auto) " (авто)" else ""}${if (freshKey) " (новый ключ)" else ""}")
         connectingTo.value = server
         isConnecting.value = true
-        statusMsg.value = str(if (freshKey) R.string.route_new_key else R.string.home_getting_config)
+        statusMsg.value = str(R.string.home_getting_config)
         try {
             // Уже подключены (к этому или другому серверу) — сначала гасим туннель; кэш нового
             // сервера не трогаем. Раньше при неудачном переключении на экране оставался старый сервер.
@@ -422,7 +421,7 @@ object ConnectionManager {
         val server = p.server
         connectingTo.value = server
         isConnecting.value = true
-        statusMsg.value = str(if (freshKey) R.string.route_new_key else R.string.home_connecting)
+        statusMsg.value = str(R.string.home_connecting)
         val startedAt = System.currentTimeMillis()
         val ok = try {
             if (KillSwitch.engaged) KillSwitch.expectReplacement()
@@ -453,7 +452,6 @@ object ConnectionManager {
                 ConfigCache.clear(app, server.id)
                 return connect(server, freshKey = true, auto = auto)
             }
-            if (p.type != "bypass" && p.type != "wireguard") RouteHistory.record(server, RouteCheck.NoTraffic)
             return fail(str(when (p.type) {
                 "bypass" -> R.string.bypass_error_start
                 else -> R.string.home_error_server_unreachable
@@ -461,7 +459,6 @@ object ConnectionManager {
         }
         // All remote engines must verify the connection before publishing it.
         sessionVerified = p.type != "bypass"
-        if (sessionVerified) RouteHistory.record(server, RouteCheck.Verified)
         onConnected(server, p.type)
         AppLog.i("подключено: ${server.server_type} ${server.id} (${p.type}), правила: сайты=${if (p.rules.sitesActive) "${p.rules.sitesMode}/${p.rules.sites.size}" else "нет"} приложения=${if (p.rules.appsActive) "${p.rules.appsMode}/${p.rules.apps.size}" else "нет"}")
         appliedRules.value = if (SplitTunnelingManager.supports(server.server_type)) p.rules.fingerprint() else null
@@ -512,7 +509,7 @@ object ConnectionManager {
             }
             val wg = withTurn(p, config) ?: return false
             if (!VpnManager.connect(app, VpnOptions.patchWg(app, wg))) return false
-            ok = withTimeoutOrNull(if (p.fromCache) 9_000L else 12_000L) {
+            ok = withTimeoutOrNull(20_000L) {
                 while (VpnManager.isConnected()) {
                     val stats = VpnManager.stats()
                     if (stats != null && (stats.third >= startedAt - 5_000 || stats.first > 0L)) return@withTimeoutOrNull true
@@ -520,10 +517,7 @@ object ConnectionManager {
                 }
                 false
             } == true
-            if (!ok) {
-                RouteHistory.record(p.server, RouteCheck.NoReply)
-                AppLog.w("AmneziaWG: сервер не ответил на начальное рукопожатие")
-            }
+            if (!ok) AppLog.w("AmneziaWG: сервер не ответил на начальное рукопожатие")
 
         } finally {
             // Отменили, пока туннель поднимался, — не оставляем его висеть
@@ -682,7 +676,6 @@ object ConnectionManager {
             val stale = System.currentTimeMillis() - handshake > 200_000L
             strikes = if (stale && hasInternet()) strikes + 1 else 0
             if (strikes >= 3) {
-                connectedServer.value?.let { RouteHistory.record(it, RouteCheck.NoReply) }
                 AppErrors.log("wireguard watchdog", IllegalStateException("no handshake since $handshake"))
                 VpnEvents.vpnDropped.tryEmit(Unit)
                 return
@@ -701,7 +694,6 @@ object ConnectionManager {
                 dead = !withContext(Dispatchers.IO) { SingboxManager.probeAlive() } && hasInternet()
             }
             if (dead && SingboxManager.isConnected()) {
-                connectedServer.value?.let { RouteHistory.record(it, RouteCheck.NoTraffic) }
                 AppErrors.log("sing-box watchdog", IllegalStateException("server stopped answering"))
                 VpnEvents.vpnDropped.tryEmit(Unit)
                 return

@@ -445,15 +445,6 @@
     <string name="home_title_blocked">Internet blocked</string>
     <string name="home_sub_off">Pick a server or press the button</string>
     <string name="home_servers_label">// SERVERS</string>
-    <string name="route_warning_title">Connection may fail</string>
-    <string name="route_warning">The last check of %1$s failed. Try again?</string>
-    <string name="route_warning_switch">The last check of %1$s failed. Switching will disconnect your current VPN.</string>
-    <string name="route_try">Try anyway</string>
-    <string name="route_new_key">No reply. Retrying with a new key…</string>
-    <string name="route_unknown">Untested</string>
-    <string name="route_no_reply">No reply</string>
-    <string name="route_no_traffic">VPN failed</string>
-    <string name="route_recent">Responded</string>
     <string name="relay_label">Relay</string>
     <string name="relay_moscow">Moscow</string>
     <string name="home_servers_title">Where to connect</string>
