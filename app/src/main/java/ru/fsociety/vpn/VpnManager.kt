@@ -152,9 +152,10 @@ object VpnManager {
     }
 
     /** (принято, отправлено, последнее рукопожатие мс) — для сторожа и уведомления. */
-    suspend fun stats(): Triple<Long, Long, Long> {
-        if (!up) return Triple(0L, 0L, 0L)
-        val b = call(AwgService.MSG_STATS, timeoutMs = 3_000) ?: return Triple(0L, 0L, 0L)
+    suspend fun stats(): Triple<Long, Long, Long>? {
+        if (!up) return null
+        val b = call(AwgService.MSG_STATS, timeoutMs = 3_000) ?: return null
+        if (!b.containsKey("hs")) return null
         return Triple(b.getLong("rx"), b.getLong("tx"), b.getLong("hs"))
     }
 }

@@ -57,7 +57,8 @@ fun formatBytes(bytes: Long, context: Context): String {
 suspend fun measurePing(serverId: String, servers: List<ServerResponse>): Int =
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val server = servers.firstOrNull { it.id == serverId } ?: return@withContext 999
-        val parts = server.endpoint?.split(":") ?: return@withContext 999
+        val routed = if (BuildConfig.DEBUG) DevRoutes.endpoint(server, DevRoutes.ru) else null
+        val parts = (routed ?: server.endpoint)?.split(":") ?: return@withContext 999
         val host = parts.firstOrNull()?.takeIf { it.isNotEmpty() } ?: return@withContext 999
         val port = parts.getOrNull(1)?.toIntOrNull() ?: 443
         fun tcpPing(p: Int): Int? = try {
@@ -492,6 +493,11 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        if (BuildConfig.DEBUG) {
+            RegionSelector(!isConnecting && !isDisconnecting, connectedServer)
+            Spacer(Modifier.height(12.dp))
+        }
+
         // ═══ Серверы: основные и резервные (админка → Серверы; порядок оттуда же) ═══
         val mainServers = displayedServers.filter { !it.isReserve }
         val reserveServers = displayedServers.filter { it.isReserve }
@@ -720,4 +726,41 @@ private fun ServerMenuItem(text: String, color: Color, onClick: () -> Unit) {
         text, color = color, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp)
     )
+}
+
+@Composable
+private fun RegionSelector(enabled: Boolean, connected: ServerResponse?) {
+    val context = LocalContext.current
+    val ru = DevRoutes.ru
+    var expanded by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().card().padding(5.dp)) {
+        Row(Modifier.fillMaxWidth()) {
+            listOf("Global", "RU-region").forEachIndexed { index, label ->
+                val selected = (index == 1) == ru
+                Text(label, color = if (selected) Accent else TextMuted,
+                    fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                        .background(if (selected) Accent.copy(alpha = 0.13f) else Color.Transparent)
+                        .clickable(enabled = enabled && !selected) {
+                            expanded = false
+                            DevRoutes.select(context, index == 1)
+                            if (connected != null && DevRoutes.endpoint(connected, ru) != null) {
+                                ConnectionManager.requestConnect(connected)
+                            }
+                        }.padding(vertical = 14.dp))
+            }
+        }
+        if (ru) {
+            Box(Modifier.align(Alignment.CenterHorizontally)) {
+                Text("relay: msk  ▾", fontFamily = FontFamily.Monospace, color = TextPrimary,
+                    fontSize = 12.sp, modifier = Modifier.clickable(enabled = enabled) {
+                        expanded = true
+                    }.padding(horizontal = 24.dp, vertical = 12.dp))
+                DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+                    DropdownMenuItem(text = { Text("✓  msk") }, onClick = { expanded = false })
+                }
+            }
+        }
+    }
 }

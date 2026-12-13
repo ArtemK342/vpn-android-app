@@ -86,7 +86,9 @@ data class ServerResponse(
     val usesOpenVpn: Boolean get() = server_type == "openvpn_cloak"
     // English name when the app language is English (falls back to the default name).
     fun displayName(lang: String): String =
-        if (lang == "en" && !name_en.isNullOrBlank()) name_en else name
+        (if (lang == "en" && !name_en.isNullOrBlank()) name_en else name).let {
+            if (BuildConfig.DEBUG && !isReserve) it.removeSuffix(" (relay)") else it
+        }
 }
 
 data class VlessConfigResponse(

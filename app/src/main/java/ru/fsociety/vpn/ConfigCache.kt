@@ -37,8 +37,10 @@ object ConfigCache {
         }
     }
 
-    fun save(context: Context, serverId: String, config: String) =
-        prefs(context).edit().putString(serverId, encrypt(config) ?: config).apply()
+    fun save(context: Context, serverId: String, config: String) {
+        val encrypted = encrypt(config) ?: return clear(context, serverId)
+        prefs(context).edit().putString(serverId, encrypted).apply()
+    }
 
     fun clear(context: Context, serverId: String) =
         prefs(context).edit().remove(serverId).apply()

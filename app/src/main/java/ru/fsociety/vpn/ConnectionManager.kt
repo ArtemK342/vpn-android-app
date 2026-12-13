@@ -96,7 +96,6 @@ object ConnectionManager {
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + errors)
     private lateinit var app: Context
-    @Volatile private var lastServer: ServerResponse? = null
     /** Текущее действие; следующее отменяет его и дожидается завершения ([launchOp]). */
     private var op: Job? = null
     /** Сторож подключённого туннеля (ключ WireGuard, «сервер перестал отвечать»). */
@@ -128,6 +127,7 @@ object ConnectionManager {
     fun init(context: Context) {
         if (::app.isInitialized) return
         app = context.applicationContext
+        DevRoutes.init(app)
         cancelStaleNotifications()
         scope.launch { VpnEvents.vpnDropped.collect { onDrop() } }
         scope.launch { VpnEvents.vpnStopped.collect { onExternalStop() } }
@@ -213,7 +213,6 @@ object ConnectionManager {
 
     /** Подключиться к серверу (кнопка, список, автоподключение). Идущее действие отменяется. */
     fun requestConnect(server: ServerResponse): Job = launchOp {
-        sessionVerified = false
         connect(server)
     }
 
@@ -231,7 +230,6 @@ object ConnectionManager {
 
     /** «Подключить» в уведомлении: лучший по пингу WireGuard-сервер, без открытия приложения. */
     fun requestNotificationConnect(): Job = launchOp {
-        sessionVerified = false
         connectFromNotification()
     }
 
@@ -244,7 +242,6 @@ object ConnectionManager {
         permissionRequested = false
         stopTunnels()
         KillSwitch.release(app)
-        lastServer = null
         sessionVerified = false
         setDisconnected()
         idle("")
@@ -274,10 +271,10 @@ object ConnectionManager {
 
     /** Ответ на системное окно «Разрешить VPN». */
     fun onPermissionResult(granted: Boolean) {
-        val p = pending.value
+        val p = pending.value ?: return
         pending.value = null
         launchOp {
-            if (granted && p != null) {
+            if (granted) {
                 start(p, freshKey = false, auto = false)
             } else {
                 stopBypass()   // «Режим РФ»: byedpi уже запущен
@@ -301,6 +298,13 @@ object ConnectionManager {
         try {
             // Уже подключены (к этому или другому серверу) — сначала гасим туннель; кэш нового
             // сервера не трогаем. Раньше при неудачном переключении на экране оставался старый сервер.
+            if (sessionVerified && KillSwitch.enabled(app) && !KillSwitch.engaged) {
+                KillSwitch.engage(app)
+                if (!KillSwitch.engaged) {
+                    connectedServer.value?.let { startMonitor(it.server_type) }
+                    return fail(str(R.string.home_error_connect))
+                }
+            }
             stopTunnels()
             connectedServer.value = null
             appliedRules.value = null
@@ -345,7 +349,7 @@ object ConnectionManager {
                         val room = WhitelistLinks.room(app) ?: return fail(str(R.string.wl_need_room_link))
                         ApiClient.service.setWhitelistRoom(bearer(), WhitelistDocRequest(room))
                     }
-                    Pending(server, "vless", ApiClient.service.getVlessConfig(bearer(), server.id).config, rules)
+                    Pending(server, "vless", DevRoutes.route(server, ApiClient.service.getVlessConfig(bearer(), server.id).config), rules)
                 }
                 "hysteria" -> Pending(server, "hysteria", ApiClient.service.getHysteriaConfig(bearer(), server.id).config, rules)
                 "trojan" -> Pending(server, "trojan", ApiClient.service.getTrojanConfig(bearer(), server.id).config, rules)
@@ -355,7 +359,11 @@ object ConnectionManager {
                     if (server.turn_peer != null && WhitelistLinks.vk(app) == null)
                         return fail(str(R.string.wl_need_vk_link))
                     // Кэш зашифрован ключом Keystore — расшифровка не на главном потоке
-                    val cached = withContext(Dispatchers.IO) { ConfigCache.get(app, server.id) }
+                    val cached = if (freshKey) null else withContext(Dispatchers.IO) {
+                        ConfigCache.get(app, server.id)?.takeIf {
+                            matchesEndpoint(it, server.endpoint)
+                        }
+                    }
                     val config = cached ?: run {
                         // Ключ создаётся на телефоне: серверу уходит только публичный, приватный не покидает
                         // устройство (в кэше — зашифрованный ключом Keystore). Старый сервер ключ не примет —
@@ -370,7 +378,7 @@ object ConnectionManager {
                         cfg
                     }
                     // С правилами сайтов AmneziaWG работает как локальный прокси под sing-box
-                    Pending(server, if (rules.sitesActive) "wireguard_proxy" else "wireguard", config, rules,
+                    Pending(server, if (rules.sitesActive) "wireguard_proxy" else "wireguard", DevRoutes.route(server, config), rules,
                         fromCache = cached != null)
                 }
             }
@@ -503,8 +511,8 @@ object ConnectionManager {
             if (!VpnManager.connect(app, VpnOptions.patchWg(app, wg))) return false
             ok = withTimeoutOrNull(20_000L) {
                 while (VpnManager.isConnected()) {
-                    val (received, _, handshake) = VpnManager.stats()
-                    if (handshake >= startedAt - 5_000 || received > 0L) return@withTimeoutOrNull true
+                    val stats = VpnManager.stats()
+                    if (stats != null && (stats.third >= startedAt - 5_000 || stats.first > 0L)) return@withTimeoutOrNull true
                     delay(750L)
                 }
                 false
@@ -664,7 +672,7 @@ object ConnectionManager {
         while (true) {
             delay(30_000L)
             if (!VpnManager.isConnected()) return
-            val handshake = VpnManager.stats().third
+            val handshake = VpnManager.stats()?.third ?: continue
             val stale = System.currentTimeMillis() - handshake > 200_000L
             strikes = if (stale && hasInternet()) strikes + 1 else 0
             if (strikes >= 3) {
@@ -675,26 +683,16 @@ object ConnectionManager {
         }
     }
 
-    /**
-     * Сторож sing-box (VLESS / Trojan / Hysteria2): раз в 30 с смотрим трафик. Пакеты уходят, а в
-     * ответ ничего — проверяем запросом через сервер; два провала подряд при рабочей сети — сервер
-     * перестал отвечать. Без трафика ничего не проверяем (не тратим батарею).
-     */
+    // UID counters include API traffic. Check the proxy independently even with incoming bytes.
     private suspend fun watchSingbox() {
-        var (lastRx, lastTx) = SingboxManager.getTrafficStats()
         while (true) {
-            delay(30_000)
+            delay(60_000)
             if (!SingboxManager.isConnected()) return
-            val (rx, tx) = SingboxManager.getTrafficStats()
-            val silent = tx > lastTx && rx == lastRx
-            lastRx = rx; lastTx = tx
-            if (!silent) continue
             var dead = !withContext(Dispatchers.IO) { SingboxManager.probeAlive() }
             if (dead) {
                 delay(10_000)
                 dead = !withContext(Dispatchers.IO) { SingboxManager.probeAlive() } && hasInternet()
             }
-            SingboxManager.getTrafficStats().let { (r, t) -> lastRx = r; lastTx = t }
             if (dead && SingboxManager.isConnected()) {
                 AppErrors.log("sing-box watchdog", IllegalStateException("server stopped answering"))
                 VpnEvents.vpnDropped.tryEmit(Unit)
@@ -823,7 +821,6 @@ object ConnectionManager {
     private fun onConnected(server: ServerResponse, type: String) {
         ownNotification = type != "wireguard"
         connectedServer.value = server
-        lastServer = server
         // Разрешение VPN есть — «Подключить» в уведомлении может подключать без открытия приложения;
         // сервер запоминаем для «Постоянной VPN»
         prefs().edit()
@@ -861,7 +858,7 @@ object ConnectionManager {
     private fun onDrop() {
         AppLog.w("обрыв туннеля")
         if (op?.isActive == true) return   // идёт подключение/отключение — оно само наведёт порядок
-        val server = connectedServer.value ?: lastServer ?: return
+        val server = connectedServer.value ?: return
         launchOp { recover(server) }
     }
 
@@ -913,4 +910,12 @@ object ConnectionManager {
             idle(if (wasActive) str(R.string.vpn_stopped_externally) else "")
         }
     }
+}
+
+internal fun matchesEndpoint(config: String, endpoint: String?): Boolean {
+    if (endpoint.isNullOrBlank()) return false
+    val address = config.lineSequence().firstOrNull {
+        it.substringBefore('=').trim().equals("Endpoint", ignoreCase = true)
+    }?.substringAfter('=')?.substringBefore('#')?.trim()
+    return endpoint.trim().equals(address, ignoreCase = true)
 }

@@ -178,7 +178,8 @@ object SingboxManager {
         val user = UUID.randomUUID().toString()
         val pass = UUID.randomUUID().toString()
         val probeConfig = if (port > 0) withProxyInbound(configJson, port, user, pass, onlyProxy = true) else null
-        if (probeConfig != null) {
+        if (probeConfig == null) return false
+        run {
             // Две попытки, каждая с новым экземпляром sing-box (новое соединение):
             // первый QUIC-хендшейк Hysteria2 из РФ иногда теряется целиком, сервер
             // его даже не видит, а повторная попытка проходит сразу.
@@ -201,8 +202,8 @@ object SingboxManager {
         // Рабочий конфиг + тот же локальный прокси (127.0.0.1, случайный порт и пароль) для сторожа
         val livePort = freeLocalPort()
         val live = if (livePort > 0) withProxyInbound(configJson, livePort, user, pass, onlyProxy = false) else null
-        val ok = connect(context, service, live ?: configJson, serverName)
-        if (ok && live != null) monitorProxy = ProbeProxy(livePort, user, pass)
+        val ok = connect(context, service, live ?: return false, serverName)
+        if (ok) monitorProxy = ProbeProxy(livePort, user, pass)
         return ok
     }
 
@@ -247,11 +248,10 @@ object SingboxManager {
 
     /**
      * Сторож: проходит ли сейчас запрос через сервер (через локальный прокси работающего sing-box).
-     * Нет прокси или sing-box уже остановлен — проверять нечего, считаем живым.
      */
     fun probeAlive(): Boolean {
-        val m = monitorProxy ?: return true
-        if (commandServer == null) return true
+        val m = monitorProxy ?: return false
+        if (commandServer == null) return false
         return probeThroughProxy(m.port, m.user, m.pass) { false }
     }
 

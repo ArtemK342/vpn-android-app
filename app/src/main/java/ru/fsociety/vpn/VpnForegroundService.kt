@@ -45,7 +45,7 @@ class VpnForegroundService : Service() {
                         prefs().getBoolean(ConnectionManager.PREF_VPN_CONSENT, false)
                     if (connected || state != lastState) {
                         val nm = getSystemService(android.app.NotificationManager::class.java)
-                        val (rx, tx) = if (connected) VpnManager.stats().let { it.first to it.second } else 0L to 0L
+                        val (rx, tx) = if (connected) (VpnManager.stats()?.let { it.first to it.second } ?: (0L to 0L)) else 0L to 0L
                         nm.notify(VpnNotificationHelper.NOTIFICATION_ID, buildNotification(rx, tx))
                         lastState = state
                     }

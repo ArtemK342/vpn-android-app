@@ -1,0 +1,61 @@
+package ru.fsociety.vpn
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.google.gson.JsonParser
+
+internal object DevRoutes {
+    private const val MSK = "91.188.222.230"
+    private const val NL = "91.124.19.60"
+    private const val PREF = "dev_ru_region"
+    var ru by mutableStateOf(true)
+        private set
+
+    fun init(context: Context) {
+        if (BuildConfig.DEBUG) ru = context.getSharedPreferences("fsociety", 0).getBoolean(PREF, true)
+    }
+
+    fun select(context: Context, useMoscow: Boolean) {
+        if (!BuildConfig.DEBUG) return
+        context.getSharedPreferences("fsociety", 0).edit().putBoolean(PREF, useMoscow).apply()
+        ru = useMoscow
+    }
+
+    // Only the transport endpoint changes. The API still owns credentials, SNI and access.
+    fun endpoint(server: ServerResponse, useMoscow: Boolean): String? {
+        if (server.server_group != "main") return null
+        val address = server.endpoint ?: return null
+        val port = when (server.id) {
+            "ab30a0d0-ac89-4179-805f-ff4b65e30693" -> 51821
+            "7553fcdd-359d-4483-bf40-776385d8bc23" -> 51822
+            "12f5b360-be34-4a13-b8ab-7ee4c629d705" -> 51823
+            "fe9e3e1c-a438-4d82-be55-01817568d54c" -> 51820
+            "70703012-7549-4149-a7b1-6623b32fa24b" -> 9443
+            "184b4b93-cb08-4912-89cc-c8543ae3bdd7" -> 9444
+            "a71f7b53-8d3d-4f5b-bf57-c7fdecbd2e70" -> 443
+            else -> return null
+        }
+        if (useMoscow) return "$MSK:$port"
+        return if (port in setOf(51820, 443) && address == "$MSK:$port") "$NL:$port" else address
+    }
+
+    fun route(server: ServerResponse, config: String, useMoscow: Boolean = ru): String {
+        if (!BuildConfig.DEBUG || server.server_group != "main" ||
+            server.server_type !in setOf("wireguard", "vless")) return config
+        val target = endpoint(server, useMoscow) ?: if (useMoscow) error("No Moscow route") else return config
+        if (server.server_type == "wireguard") {
+            require(matchesEndpoint(config, server.endpoint))
+            val line = Regex("""(?im)^[ \t]*Endpoint[ \t]*=[^\r\n]*""")
+            require(line.findAll(config).count() == 1)
+            return line.replace(config, "Endpoint = $target")
+        }
+        val root = JsonParser().parse(config).asJsonObject
+        val proxy = root.getAsJsonArray("outbounds").map { it.asJsonObject }
+            .single { it.get("tag")?.asString == "proxy" && it.get("type")?.asString == "vless" }
+        proxy.addProperty("server", target.substringBefore(':'))
+        proxy.addProperty("server_port", target.substringAfter(':').toInt())
+        return root.toString()
+    }
+}

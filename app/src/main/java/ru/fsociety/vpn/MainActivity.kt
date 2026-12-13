@@ -414,6 +414,13 @@ fun AppNavigation(token: String, onLogout: () -> Unit) {
         }
     }
 
+    if (BuildConfig.DEBUG) {
+        LaunchedEffect(servers, DevRoutes.ru) {
+            serverPings = emptyMap()
+            serverPings = measureAllPings(servers)
+        }
+    }
+
     LaunchedEffect(token) {
         scope.launch {
             try {
@@ -425,7 +432,7 @@ fun AppNavigation(token: String, onLogout: () -> Unit) {
                     result.firstOrNull { it.displayName(language) == VpnManager.connectedServerName }
                         ?.let { ConnectionManager.connectedServer.value = it }
                 }
-                scope.launch { serverPings = measureAllPings(result) }
+                if (!BuildConfig.DEBUG) scope.launch { serverPings = measureAllPings(result) }
             } catch (e: Exception) {
                 handleAuthError(e)
             } finally { isLoadingServers = false }
