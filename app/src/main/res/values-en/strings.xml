@@ -445,6 +445,8 @@
     <string name="home_title_blocked">Internet blocked</string>
     <string name="home_sub_off">Pick a server or press the button</string>
     <string name="home_servers_label">// SERVERS</string>
+    <string name="relay_label">Relay</string>
+    <string name="relay_moscow">Moscow</string>
     <string name="home_servers_title">Where to connect</string>
     <string name="home_power_connect">CONNECT</string>
     <string name="home_power_disconnect">DISCONNECT</string>

@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.combinedClickable
@@ -748,17 +749,27 @@ private fun RegionSelector(enabled: Boolean, connected: ServerResponse?) {
                             if (connected != null && DevRoutes.endpoint(connected, ru) != null) {
                                 ConnectionManager.requestConnect(connected)
                             }
-                        }.padding(vertical = 14.dp))
+                        }.padding(vertical = 9.dp))
             }
         }
         if (ru) {
-            Box(Modifier.align(Alignment.CenterHorizontally)) {
-                Text("relay: msk  ▾", fontFamily = FontFamily.Monospace, color = TextPrimary,
-                    fontSize = 12.sp, modifier = Modifier.clickable(enabled = enabled) {
-                        expanded = true
-                    }.padding(horizontal = 24.dp, vertical = 12.dp))
+            val city = stringResource(R.string.relay_moscow)
+            Box(Modifier.align(Alignment.Start)) {
+                Row(
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                        .clickable(enabled = enabled) { expanded = true }
+                        .padding(start = 13.dp, end = 12.dp, top = 8.dp, bottom = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(stringResource(R.string.relay_label), color = TextMuted, fontSize = 12.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(city, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.width(4.dp))
+                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null,
+                        tint = Accent, modifier = Modifier.size(16.dp))
+                }
                 DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-                    DropdownMenuItem(text = { Text("✓  msk") }, onClick = { expanded = false })
+                    DropdownMenuItem(text = { Text(city) }, onClick = { expanded = false })
                 }
             }
         }

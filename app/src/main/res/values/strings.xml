@@ -446,6 +446,8 @@
     <string name="home_title_blocked">Интернет заблокирован</string>
     <string name="home_sub_off">Выберите сервер или нажмите кнопку</string>
     <string name="home_servers_label">// СЕРВЕРЫ</string>
+    <string name="relay_label">Релей</string>
+    <string name="relay_moscow">Москва</string>
     <string name="home_servers_title">Где подключиться</string>
     <string name="home_power_connect">ПОДКЛЮЧИТЬ</string>
     <string name="home_power_disconnect">ОТКЛЮЧИТЬ</string>
