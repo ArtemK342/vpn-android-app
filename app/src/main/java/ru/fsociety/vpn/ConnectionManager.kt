@@ -310,11 +310,13 @@ object ConnectionManager {
             appliedRules.value = null
 
             // «Настройки → Доступ» (техработы / протокол / тип аккаунта / лимит): до подключения —
-            // так блокируется и WireGuard из кэша. API недоступен — не мешаем, решит сервер.
+            // так блокируется и WireGuard из кэша. Для кэшированного WireGuard обязательно подтверждение от API.
             val access = try {
-                ApiClient.service.checkAccess(bearer(), server.server_type)
+                ApiClient.service.checkAccess(bearer(), server.server_type, server.id)
             } catch (e: java.io.IOException) {
-                AppErrors.log("access pre-check (fail-open)", e); null
+                AppErrors.log("access pre-check", e)
+                if (server.server_type == "wireguard") return fail(AppErrors.text(localized(app), e))
+                null
             }
             if (access != null && !access.allowed) {
                 return fail(access.text(lang()) ?: str(R.string.home_error_connect))

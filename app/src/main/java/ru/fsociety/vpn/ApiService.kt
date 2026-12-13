@@ -431,7 +431,8 @@ interface ApiService {
     @GET("vpn/access")
     suspend fun checkAccess(
         @Header("Authorization") token: String,
-        @Query("server_type") serverType: String
+        @Query("server_type") serverType: String,
+        @Query("server_id") serverId: String
     ): AccessCheckResponse
 
     @GET("vpn/hysteria-config")
