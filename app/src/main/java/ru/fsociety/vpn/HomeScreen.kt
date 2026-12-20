@@ -511,7 +511,7 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(Grid.gap))
 
-        RegionSelector(!isConnecting && !isDisconnecting, connectedServer)
+        RegionSelector(!isConnecting && !isDisconnecting && ConnectionManager.pending.value == null, connectedServer)
         Spacer(Modifier.height(Grid.gap))
 
         // ═══ Серверы: основные и резервные (админка → Серверы; порядок оттуда же) ═══
@@ -656,7 +656,7 @@ private fun ServerRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 server.displayName(lang),
-                color = if (server.canConnect || isThisConnected) TextPrimary else TextMuted,
+                color = if ((server.canConnect && DevRoutes.available(server)) || isThisConnected) TextPrimary else TextMuted,
                 fontSize = Grid.body, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -681,9 +681,6 @@ private fun ServerRow(
                 if (server.logs_enabled && (server.canConnect || isThisConnected)) {
                     Chip(stringResource(R.string.home_logs_on), ErrorRed, ErrorSoft)
                 }
-            }
-            if (!DevRoutes.available(server)) {
-                Text(stringResource(R.string.no_relay), color = TextMuted, fontSize = Grid.caption)
             }
             // Причина закрытия протокола / типа аккаунта (техработы уже на общей плашке)
             server.access_block?.takeIf { it.code != "maintenance" }?.text(lang)?.let {
@@ -710,6 +707,7 @@ private fun ServerRow(
                 textAlign = TextAlign.End,
                 text = when {
                     isThisConnected      -> stringResource(R.string.home_status_connected)
+                    !DevRoutes.available(server) -> "Global"
                     server.isUnavailable -> stringResource(R.string.home_status_soon)
                     !server.connectable  -> when (server.status) {
                         "testing"     -> stringResource(R.string.home_status_test)
@@ -730,7 +728,7 @@ private fun ServerRow(
                 color = when {
                     isThisConnected      -> Accent
                     server.isUnavailable -> TextMuted
-                    !server.canConnect   -> TextMuted
+                    !server.canConnect || !DevRoutes.available(server) -> TextMuted
                     server.hasWarning    -> Warn
                     ping == null || ping >= 999 -> TextMuted
                     ping < 100  -> Accent
@@ -771,10 +769,12 @@ private fun RegionSelector(enabled: Boolean, connected: ServerResponse?) {
                         .background(if (selected) Accent.copy(alpha = 0.13f) else Color.Transparent)
                         .clickable(enabled = enabled && !selected) {
                             expanded = false
-                            DevRoutes.select(context, index == 1)
-                            if (connected != null && connected.server_type != "bypass") {
-                                if (DevRoutes.available(connected)) ConnectionManager.requestConnect(connected)
-                                else ConnectionManager.requestDisconnect()
+                            val vpn = connected?.takeUnless { it.server_type == "bypass" }
+                            if (index == 1 && vpn != null && DevRoutes.endpoint(vpn, true) == null) {
+                                android.widget.Toast.makeText(context, R.string.no_relay, android.widget.Toast.LENGTH_LONG).show()
+                            } else {
+                                DevRoutes.select(context, index == 1)
+                                if (vpn != null) ConnectionManager.requestConnect(vpn)
                             }
                         }.heightIn(min = Grid.row).wrapContentHeight())
             }

@@ -207,8 +207,8 @@ fun SettingsMenuItem(icon: @Composable () -> Unit, title: String, subtitle: Stri
     ) {
         Box(
             modifier = Modifier
-                .size(38.dp)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(11.dp))
+                .size(40.dp)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
                 .background(AccentSoft),
             contentAlignment = Alignment.Center
         ) { icon() }
@@ -292,12 +292,7 @@ fun AccountTab(token: String, user: UserResponse?, subscription: SubscriptionRes
     val strErrorWrongPw  = stringResource(R.string.account_error_wrong_password)
 
     Column(modifier = Modifier.fillMaxSize().background(BgDark)) {
-        Row(modifier = Modifier.statusBarsPadding().padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("←", color = Accent, fontSize = 18.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.clickable { onBack() })
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(stringResource(R.string.account_title), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
-        HorizontalDivider(color = Border)
+        PageHeader(stringResource(R.string.account_title), onBack)
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
             if (isLoading) {
                 Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
@@ -826,13 +821,7 @@ fun TicketsTab(token: String, onBack: () -> Unit) {
 fun ComingSoonTab(title: String, onBack: () -> Unit) {
     BackHandler { onBack() }
     Column(modifier = Modifier.fillMaxSize().background(BgDark)) {
-        Row(modifier = Modifier.statusBarsPadding().padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("←", color = Accent, fontSize = 18.sp, fontFamily = FontFamily.Monospace,
-                modifier = Modifier.clickable { onBack() })
-            Spacer(modifier = Modifier.width(16.dp))
-            Text("$title.", color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
-        HorizontalDivider(color = Border)
+        PageHeader("$title.", onBack)
         Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(R.string.coming_soon_section), color = Accent, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
@@ -863,13 +852,7 @@ fun AppSettingsTab(
     BackHandler { onBack() }
     val logMode = AppLog.mode(LocalContext.current)
     Column(modifier = Modifier.fillMaxSize().background(BgDark).verticalScroll(rememberScrollState())) {
-        Row(modifier = Modifier.statusBarsPadding().padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("←", color = Accent, fontSize = 18.sp, fontFamily = FontFamily.Monospace,
-                modifier = Modifier.clickable { onBack() })
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(stringResource(R.string.app_settings_title), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
-        HorizontalDivider(color = Border)
+        PageHeader(stringResource(R.string.app_settings_title), onBack)
         Spacer(modifier = Modifier.height(9.dp))
         SettingsMenuItem(
             icon = { Icon(Icons.Filled.Refresh, contentDescription = null, tint = Accent, modifier = Modifier.size(22.dp)) },
@@ -955,13 +938,7 @@ fun AppSettingsTab(
 fun LanguageTab(language: String, onLanguageChange: (String) -> Unit, onBack: () -> Unit) {
     BackHandler { onBack() }
     Column(modifier = Modifier.fillMaxSize().background(BgDark)) {
-        Row(modifier = Modifier.statusBarsPadding().padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("←", color = Accent, fontSize = 18.sp, fontFamily = FontFamily.Monospace,
-                modifier = Modifier.clickable { onBack() })
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(stringResource(R.string.lang_title), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
-        HorizontalDivider(color = Border)
+        PageHeader(stringResource(R.string.lang_title), onBack)
         listOf("ru" to stringResource(R.string.lang_ru), "en" to stringResource(R.string.lang_en)).forEach { (code, label) ->
             Row(
                 modifier = Modifier.fillMaxWidth().clickable { onLanguageChange(code) }
@@ -1013,13 +990,7 @@ fun KillSwitchTab(killSwitch: Boolean, onKillSwitchChange: (Boolean) -> Unit, on
         }
     }
     Column(modifier = Modifier.fillMaxSize().background(BgDark)) {
-        Row(modifier = Modifier.statusBarsPadding().padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("←", color = Accent, fontSize = 18.sp, fontFamily = FontFamily.Monospace,
-                modifier = Modifier.clickable { onBack() })
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(stringResource(R.string.killswitch_title), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
-        HorizontalDivider(color = Border)
+        PageHeader(stringResource(R.string.killswitch_title), onBack)
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .navigationBarsPadding().padding(24.dp)) {
             Spacer(modifier = Modifier.height(8.dp))
@@ -1103,13 +1074,7 @@ fun BackgroundModeTab(backgroundMode: Boolean, onBackgroundModeChange: (Boolean)
     val context = LocalContext.current
 
     Column(modifier = Modifier.fillMaxSize().background(BgDark)) {
-        Row(modifier = Modifier.statusBarsPadding().padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("←", color = Accent, fontSize = 18.sp, fontFamily = FontFamily.Monospace,
-                modifier = Modifier.clickable { onBack() })
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(stringResource(R.string.background_title), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
-        HorizontalDivider(color = Border)
+        PageHeader(stringResource(R.string.background_title), onBack)
 
         Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
             Spacer(modifier = Modifier.height(8.dp))
@@ -1170,13 +1135,7 @@ fun BackgroundModeTab(backgroundMode: Boolean, onBackgroundModeChange: (Boolean)
 fun AutoReconnectTab(autoReconnect: Boolean, onAutoReconnectChange: (Boolean) -> Unit, onBack: () -> Unit) {
     BackHandler { onBack() }
     Column(modifier = Modifier.fillMaxSize().background(BgDark)) {
-        Row(modifier = Modifier.statusBarsPadding().padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("←", color = Accent, fontSize = 18.sp, fontFamily = FontFamily.Monospace,
-                modifier = Modifier.clickable { onBack() })
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(stringResource(R.string.autoreconnect_title), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
-        HorizontalDivider(color = Border)
+        PageHeader(stringResource(R.string.autoreconnect_title), onBack)
         Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(stringResource(R.string.autoreconnect_description), color = TextMuted, fontSize = 13.sp)
@@ -1495,13 +1454,7 @@ fun UpdateTab(onBack: () -> Unit) {
 fun ProtocolSettingsTab(onBack: () -> Unit, onHysteria: () -> Unit) {
     BackHandler { onBack() }
     Column(modifier = Modifier.fillMaxSize().background(BgDark)) {
-        Row(modifier = Modifier.statusBarsPadding().padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("←", color = Accent, fontSize = 18.sp, fontFamily = FontFamily.Monospace,
-                modifier = Modifier.clickable { onBack() })
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(stringResource(R.string.proto_settings_title), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
-        HorizontalDivider(color = Border)
+        PageHeader(stringResource(R.string.proto_settings_title), onBack)
         val noSettings = stringResource(R.string.proto_no_settings)
         ProtocolRow("AmneziaWG", noSettings, enabled = false) {}
         ProtocolRow("Hysteria2", stringResource(R.string.proto_settings_sub), enabled = true, onClick = onHysteria)
@@ -1541,13 +1494,7 @@ fun Hysteria2SettingsTab(onBack: () -> Unit) {
     var up by remember { mutableStateOf(fmt(ProtocolSettings.getHysteriaUpMBs(context))) }
 
     Column(modifier = Modifier.fillMaxSize().background(BgDark).verticalScroll(rememberScrollState())) {
-        Row(modifier = Modifier.statusBarsPadding().padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("←", color = Accent, fontSize = 18.sp, fontFamily = FontFamily.Monospace,
-                modifier = Modifier.clickable { onBack() })
-            Spacer(modifier = Modifier.width(16.dp))
-            Text("Hysteria2", color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
-        HorizontalDivider(color = Border)
+        PageHeader("Hysteria2", onBack)
 
         Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
             Spacer(modifier = Modifier.height(8.dp))
@@ -1657,13 +1604,7 @@ fun LoggingTab(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     Column(modifier = Modifier.fillMaxSize().background(BgDark)) {
-        Row(modifier = Modifier.statusBarsPadding().padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("←", color = Accent, fontSize = 18.sp, fontFamily = FontFamily.Monospace,
-                modifier = Modifier.clickable { onBack() })
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(stringResource(R.string.log_title), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
-        HorizontalDivider(color = Border)
+        PageHeader(stringResource(R.string.log_title), onBack)
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
             Text(stringResource(R.string.log_desc), color = TextMuted, fontSize = Grid.caption)
             Spacer(modifier = Modifier.height(16.dp))
@@ -1725,13 +1666,7 @@ fun OptionsTab(
     BackHandler { onBack() }
     var selected by remember { mutableStateOf(initial) }
     Column(modifier = Modifier.fillMaxSize().background(BgDark)) {
-        Row(modifier = Modifier.statusBarsPadding().padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("←", color = Accent, fontSize = 18.sp, fontFamily = FontFamily.Monospace,
-                modifier = Modifier.clickable { onBack() })
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(stringResource(titleRes), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
-        HorizontalDivider(color = Border)
+        PageHeader(stringResource(titleRes), onBack)
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
             Text(stringResource(descRes), color = TextMuted, fontSize = Grid.caption)
             Spacer(modifier = Modifier.height(16.dp))
@@ -1835,12 +1770,7 @@ fun WhitelistLinksTab(onBack: () -> Unit) {
     val badVk = stringResource(R.string.wl_bad_vk)
     val badMr = stringResource(R.string.wl_bad_mailru)
     Column(modifier = Modifier.fillMaxSize().background(BgDark)) {
-        Row(modifier = Modifier.statusBarsPadding().padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("←", color = Accent, fontSize = 18.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.clickable { onBack() })
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(stringResource(R.string.wl_title), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
-        HorizontalDivider(color = Border)
+        PageHeader(stringResource(R.string.wl_title), onBack)
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
             Text(stringResource(R.string.wl_desc), color = TextMuted, fontSize = Grid.caption)
             Spacer(modifier = Modifier.height(20.dp))

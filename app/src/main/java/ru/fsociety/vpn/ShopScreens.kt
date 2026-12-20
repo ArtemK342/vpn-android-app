@@ -34,16 +34,6 @@ private val STAFF = setOf("tester", "developer", "admin", "superadmin")
 private fun shortDate(iso: String?): String =
     iso?.take(10)?.split("-")?.let { if (it.size == 3) "${it[2]}.${it[1]}.${it[0]}" else iso } ?: ""
 
-@Composable
-private fun ShopHeader(title: String, onBack: () -> Unit) {
-    Row(modifier = Modifier.statusBarsPadding().padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("←", color = Accent, fontSize = 18.sp, fontFamily = FontFamily.Monospace,
-            modifier = Modifier.clickable { onBack() })
-        Spacer(modifier = Modifier.width(16.dp))
-        Text(title, color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-    }
-    HorizontalDivider(color = Border)
-}
 
 @Composable
 fun SubscriptionTab(token: String, user: UserResponse?, subscription: SubscriptionResponse?,
@@ -71,7 +61,7 @@ fun SubscriptionTab(token: String, user: UserResponse?, subscription: Subscripti
     val strSold = stringResource(R.string.shop_sold_out)
 
     Column(modifier = Modifier.fillMaxSize().background(BgDark).verticalScroll(rememberScrollState())) {
-        ShopHeader(stringResource(R.string.settings_subscription), onBack)
+        PageHeader(stringResource(R.string.settings_subscription), onBack)
         Column(modifier = Modifier.padding(Grid.edge)) {
             // Статус
             Column(modifier = Modifier.fillMaxWidth().card().padding(Grid.inset)) {
@@ -172,7 +162,7 @@ fun PaymentsTab(token: String, onBack: () -> Unit) {
         catch (e: Exception) { AppErrors.log("payments history", e); failed = true }
     }
     Column(modifier = Modifier.fillMaxSize().background(BgDark).verticalScroll(rememberScrollState())) {
-        ShopHeader(stringResource(R.string.settings_payments), onBack)
+        PageHeader(stringResource(R.string.settings_payments), onBack)
         Column(modifier = Modifier.padding(Grid.edge)) {
             when {
                 items == null && !failed -> Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {

@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Apps
@@ -214,7 +215,7 @@ fun RulesMainScreen(settings: SplitTunnelingSettings, onNavigate: (String) -> Un
 private fun RulesMenuItem(icon: @Composable () -> Unit, title: String, subtitle: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
-            .padding(horizontal = Grid.page, vertical = 16.dp),
+            .padding(horizontal = Grid.edge + Grid.inset, vertical = Grid.gap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -223,24 +224,14 @@ private fun RulesMenuItem(icon: @Composable () -> Unit, title: String, subtitle:
         ) { icon() }
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Text(subtitle, color = TextMuted, fontSize = Grid.caption)
         }
-        Text("›", color = TextMuted, fontSize = 20.sp)
+        Icon(Icons.Filled.ChevronRight, null, tint = TextDim, modifier = Modifier.size(Grid.arrow))
     }
     HorizontalDivider(color = Border)
 }
 
-@Composable
-private fun RulesHeader(title: String, onBack: () -> Unit) {
-    Row(modifier = Modifier.statusBarsPadding().padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("←", color = Accent, fontSize = 18.sp, fontFamily = FontFamily.Monospace,
-            modifier = Modifier.clickable { onBack() })
-        Spacer(modifier = Modifier.width(16.dp))
-        Text(title, color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-    }
-    HorizontalDivider(color = Border)
-}
 
 @Composable
 private fun RuleToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
@@ -334,7 +325,7 @@ fun SitesRulesScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize().background(BgDark)) {
-        RulesHeader(stringResource(R.string.rules_sites_title), onBack)
+        PageHeader(stringResource(R.string.rules_sites_title), onBack)
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             item {
                 RuleToggleRow(stringResource(R.string.rules_sites_toggle), settings.sitesEnabled) {
@@ -518,7 +509,7 @@ fun AppsRulesScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize().background(BgDark)) {
-        RulesHeader(stringResource(R.string.rules_apps_title), onBack)
+        PageHeader(stringResource(R.string.rules_apps_title), onBack)
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             item {
                 RuleToggleRow(stringResource(R.string.rules_apps_toggle), settings.appsEnabled) {

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -57,6 +58,21 @@ internal object Grid {
     val arrow = 18.dp
     val page = 24.dp
     val corner = RoundedCornerShape(10.dp)
+}
+
+@Composable
+internal fun PageHeader(title: String, onBack: () -> Unit) {
+    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Grid.edge, vertical = Grid.gap),
+        verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.IconButton(onClick = onBack, modifier = Modifier.size(Grid.row)) {
+            Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = androidx.compose.ui.res.stringResource(R.string.privacy_screen_back),
+                tint = Accent, modifier = Modifier.size(Grid.arrow))
+        }
+        Text(title, color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f))
+    }
+    androidx.compose.material3.HorizontalDivider(color = Border)
 }
 
 /** Карточка: фон Bg2, рамка, скругление 16 dp. */
