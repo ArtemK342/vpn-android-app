@@ -5,12 +5,14 @@ import android.content.Context
 import android.net.VpnService
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
@@ -798,8 +800,29 @@ private fun RegionSelector(enabled: Boolean, connected: ServerResponse?) {
                     Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null,
                         tint = if (ru) Accent else Color.Transparent, modifier = Modifier.size(Grid.arrow))
                 }
-                DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-                    DropdownMenuItem(text = { Text(city) }, onClick = { expanded = false })
+                // Match the popup width so its trailing edge lines up with the row.
+                val menuWidth = 200.dp
+                Box(Modifier.align(Alignment.BottomEnd).width(menuWidth).height(0.dp)) {
+                    DropdownMenu(
+                        expanded = expanded && ru && enabled,
+                        onDismissRequest = { expanded = false },
+                        modifier = Modifier.width(menuWidth),
+                        shape = RoundedCornerShape(12.dp),
+                        containerColor = Bg2,
+                        tonalElevation = 0.dp,
+                        shadowElevation = 6.dp,
+                        border = BorderStroke(1.dp, Border2)
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(city, color = Accent, fontSize = Grid.body, fontWeight = FontWeight.SemiBold) },
+                            trailingIcon = {
+                                Icon(Icons.Rounded.Check, null, tint = Accent, modifier = Modifier.size(Grid.arrow))
+                            },
+                            modifier = Modifier.height(Grid.row),
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            onClick = { expanded = false }
+                        )
+                    }
                 }
             }
         }
