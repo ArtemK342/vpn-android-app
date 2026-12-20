@@ -464,7 +464,7 @@ interface ApiService {
     @GET("app-config")
     suspend fun getAppConfig(): AppConfigResponse
 
-    // ── Для сторонних приложений (долгое нажатие на сервер → «Для другого приложения») ──
+    // Настройки → Внешние клиенты
     @GET("vpn/external")
     suspend fun getExternal(
         @Header("Authorization") token: String
@@ -476,8 +476,7 @@ interface ApiService {
         @Query("server_id") serverId: String
     ): ExternalAwgResponse
 
-    /** Первый вызов создаёт доступ VLESS (строки и ссылку-подписку), следующие — сбрасывают его. */
-    @POST("vpn/external/sub")
+    @POST("vpn/external/sub/ensure")
     suspend fun createExternalSub(
         @Header("Authorization") token: String
     ): ExternalSubResponse

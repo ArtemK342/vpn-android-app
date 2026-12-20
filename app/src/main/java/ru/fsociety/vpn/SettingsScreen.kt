@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ChevronRight
@@ -128,6 +129,7 @@ fun SettingsScreen(
         "autostart" -> SwitchOptionTab(VpnOptions.PREF_AUTOSTART, R.string.autostart_title, R.string.autostart_desc,
             R.string.autostart_on_desc, R.string.autostart_off_desc, R.string.autostart_note, onBack = { currentScreen = "app_settings" })
         "update" -> UpdateTab(onBack = { currentScreen = "main" })
+        "external" -> ExternalClients(token) { currentScreen = "main" }
         "subscription" -> SubscriptionTab(token = token, user = user, subscription = subscription,
             onBack = { currentScreen = "main" }, onChanged = onReloadAccount)
         "payments" -> PaymentsTab(token = token, onBack = { currentScreen = "main" })
@@ -157,6 +159,12 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_app),
                 subtitle = stringResource(R.string.settings_app_sub),
                 onClick = { currentScreen = "app_settings" }
+            )
+            SettingsMenuItem(
+                icon = { Icon(Icons.Filled.Link, null, tint = Accent, modifier = Modifier.size(22.dp)) },
+                title = stringResource(R.string.external_title),
+                subtitle = stringResource(R.string.external_subtitle),
+                onClick = { currentScreen = "external" }
             )
             SettingsMenuItem(
                 icon = { Icon(Icons.Filled.WorkspacePremium, contentDescription = null, tint = Accent, modifier = Modifier.size(22.dp)) },

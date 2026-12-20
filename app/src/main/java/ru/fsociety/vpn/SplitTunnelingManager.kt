@@ -31,6 +31,7 @@ data class SplitTunnelingSettings(
     val sitesMode: SplitMode = SplitMode.EXCLUDE,
     val sitesExcluded: Set<String> = emptySet(),
     val sitesIncluded: Set<String> = emptySet(),
+    val manualEnabled: Boolean = true,
 ) {
     /** Список текущего режима. */
     val apps: Set<String> get() = if (appsMode == SplitMode.EXCLUDE) appsExcluded else appsIncluded
@@ -42,8 +43,8 @@ data class SplitTunnelingSettings(
         if (sitesMode == SplitMode.EXCLUDE) copy(sitesExcluded = list) else copy(sitesIncluded = list)
 
     /** Правила действуют: включены и список не пуст (пустой «только эти» ничего не меняет). */
-    val appsActive: Boolean get() = appsEnabled && apps.isNotEmpty()
-    val sitesActive: Boolean get() = sitesEnabled && sites.isNotEmpty()
+    val appsActive: Boolean get() = manualEnabled && appsEnabled && apps.isNotEmpty()
+    val sitesActive: Boolean get() = manualEnabled && sitesEnabled && sites.isNotEmpty()
     val anyActive: Boolean get() = appsActive || sitesActive
 
     /** Отпечаток действующих правил — применены ли они к текущему подключению. */
@@ -215,6 +216,8 @@ object SplitTunnelingManager {
         fun list(key: String, old: Set<String>, forMode: SplitMode, mode: SplitMode) =
             prefs.getStringSet(key, null)?.toSet() ?: if (forMode == mode) old else emptySet()
         return SplitTunnelingSettings(
+            manualEnabled = prefs.getBoolean("split_manual_enabled",
+                prefs.getBoolean("split_apps_enabled", false) || prefs.getBoolean("split_sites_enabled", false)),
             appsEnabled = prefs.getBoolean("split_apps_enabled", false),
             appsMode = appsMode,
             appsExcluded = list("split_apps_excluded", oldApps, SplitMode.EXCLUDE, appsMode),
@@ -231,6 +234,7 @@ object SplitTunnelingManager {
 
     fun save(prefs: SharedPreferences, s: SplitTunnelingSettings) {
         prefs.edit()
+            .putBoolean("split_manual_enabled", s.manualEnabled)
             .putBoolean("split_apps_enabled", s.appsEnabled)
             .putString("split_apps_mode", s.appsMode.name)
             .putStringSet("split_apps_excluded", s.appsExcluded)

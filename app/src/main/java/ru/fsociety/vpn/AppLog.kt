@@ -79,6 +79,8 @@ object AppLog {
     private fun stamp() = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())
 
     private val REDACT = listOf(
+        Regex("""(?i)(?:happ://add/)?(?:https?://[^/\s]+)?/api/sub/\S+""") to "<subscription>",
+        Regex("""(?i)vless://\S+""") to "<vless>",
         Regex("Bearer\\s+[A-Za-z0-9._\\-]+") to "Bearer ***",
         Regex("eyJ[A-Za-z0-9_\\-]+\\.[A-Za-z0-9_\\-]+\\.[A-Za-z0-9_\\-]+") to "***",
         Regex("(?i)\\b(private_?key|password|passwd|secret|token)\\b\\s*[=:]\\s*\\S+") to "$1=***",
@@ -126,8 +128,8 @@ object AppLog {
             appendLine("Подключение: ${ConnectionManager.connectedServer.value?.let { "${it.server_type} ${it.id}" } ?: "нет"}")
             appendLine("Kill Switch: ${prefs.getBoolean("kill_switch", false)}, авто-переподключение: " +
                 "${prefs.getBoolean("auto_reconnect", true)}, фоновый режим: ${prefs.getBoolean("background_mode", false)}")
-            appendLine("Правила: сайты ${if (rules.sitesEnabled) "${rules.sitesMode} ${rules.sites.size}" else "выкл"}, " +
-                "приложения ${if (rules.appsEnabled) "${rules.appsMode} ${rules.apps.size}" else "выкл"}")
+            appendLine("Правила: сайты ${if (rules.manualEnabled && rules.sitesEnabled) "${rules.sitesMode} ${rules.sites.size}" else "выкл"}, " +
+                "приложения ${if (rules.manualEnabled && rules.appsEnabled) "${rules.appsMode} ${rules.apps.size}" else "выкл"}")
             appendLine()
             appendLine("===== События приложения =====")
             tail(appFile(context), 800).forEach { appendLine(it) }

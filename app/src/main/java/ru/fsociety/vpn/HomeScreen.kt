@@ -176,9 +176,6 @@ fun HomeScreen(
     var serverListTab by remember { mutableStateOf(0) }
     var favoriteServers by remember { mutableStateOf(Favorites.load(context)) }
     var showFavoriteDialog by remember { mutableStateOf<ServerResponse?>(null) }
-    // Что выдаётся для сторонних приложений (AmneziaVPN, Happ…) — пункт «Для другого приложения» в меню сервера
-    var externalInfo by remember { mutableStateOf<ExternalOverview?>(null) }
-    var externalServer by remember { mutableStateOf<ServerResponse?>(null) }
     val lang = context.getSharedPreferences("fsociety", android.content.Context.MODE_PRIVATE)
         .getString("language", "ru") ?: "ru"
     val strMs = stringResource(R.string.unit_ms)
@@ -235,56 +232,15 @@ fun HomeScreen(
         }
     }
 
-    LaunchedEffect(servers) {
-        if (servers.isEmpty() || TokenStore.access.value.isEmpty()) return@LaunchedEffect
-        externalInfo = try {
-            ApiClient.service.getExternal("Bearer ${TokenStore.access.value}")
-        } catch (e: Exception) { AppErrors.log("external overview", e); null }
-    }
-
     val displayedServers = if (serverListTab == 0) servers
     else servers.filter { favoriteServers.contains(it.id) }
 
-    // Меню сервера по долгому нажатию: избранное и (если сервер выдаётся в сторонние приложения) строка для них
     showFavoriteDialog?.let { server ->
-        val isFav = favoriteServers.contains(server.id)
-        val ext = externalInfo
-        val forOtherApps = ext != null && (ext.isAwg(server.id) || ext.isVless(server.id))
-        AlertDialog(
-            onDismissRequest = { showFavoriteDialog = null },
-            containerColor = Bg2,
-            title = { Text(server.displayName(lang), color = TextPrimary, fontSize = Grid.body, fontWeight = FontWeight.Bold) },
-            text = {
-                Column {
-                    ServerMenuItem(stringResource(if (isFav) R.string.home_menu_unfavorite else R.string.home_menu_favorite), Accent) {
-                        favoriteServers = if (isFav) favoriteServers - server.id else favoriteServers + server.id
-                        Favorites.save(context, favoriteServers)
-                        showFavoriteDialog = null
-                    }
-                    if (forOtherApps) {
-                        HorizontalDivider(color = Border)
-                        ServerMenuItem(
-                            stringResource(R.string.home_menu_other_app) +
-                                if (ext?.entitled == false) " · " + stringResource(R.string.ext_by_sub) else "",
-                            TextPrimary
-                        ) {
-                            externalServer = server
-                            showFavoriteDialog = null
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showFavoriteDialog = null }) {
-                    Text(stringResource(R.string.home_btn_cancel), color = TextMuted, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
-                }
-            }
-        )
-    }
-
-    externalServer?.let { server ->
-        externalInfo?.let { ext ->
-            ExternalConfigDialog(server, ext, lang, onUpdated = { externalInfo = it }, onDismiss = { externalServer = null })
+        val favorite = server.id in favoriteServers
+        FavoriteDialog(server, lang, favorite, { showFavoriteDialog = null }) {
+            favoriteServers = if (favorite) favoriteServers - server.id else favoriteServers + server.id
+            Favorites.save(context, favoriteServers)
+            showFavoriteDialog = null
         }
     }
 
@@ -551,21 +507,13 @@ fun HomeScreen(
         }
 
         Column(modifier = Modifier.fillMaxWidth().card()) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    SectionLabel(stringResource(R.string.home_servers_label))
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(stringResource(R.string.home_servers_title), color = TextPrimary,
-                        fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Segmented(
-                    listOf(stringResource(R.string.home_tab_all), "★ " + stringResource(R.string.home_tab_favorites)),
-                    serverListTab
-                ) { serverListTab = it }
+            Column(Modifier.fillMaxWidth().padding(horizontal = Grid.inset, vertical = Grid.gap)) {
+                SectionLabel(stringResource(R.string.home_servers_label))
+                Spacer(Modifier.height(3.dp))
+                Text(stringResource(R.string.home_servers_title), color = TextPrimary,
+                    fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(Grid.gap))
+                ServerFilter(serverListTab) { serverListTab = it }
             }
             when {
                 isLoadingServers -> Box(modifier = Modifier.fillMaxWidth().height(140.dp), contentAlignment = Alignment.Center) {
@@ -575,6 +523,10 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    if (serverListTab == 1) {
+                        Icon(Icons.Rounded.Star, null, tint = Accent, modifier = Modifier.size(28.dp))
+                        Spacer(Modifier.height(Grid.gap))
+                    }
                     Text(
                         stringResource(
                             if (serverListTab == 1) R.string.home_hint_long_press
@@ -590,7 +542,7 @@ fun HomeScreen(
                     }
                 }
                 // Все серверы сейчас в резерве (или избранные — только среди резервных)
-                mainServers.isEmpty() -> Text(
+                mainServers.isEmpty() && serverListTab == 0 -> Text(
                     stringResource(R.string.home_main_empty), color = TextMuted, fontSize = 11.sp,
                     lineHeight = 15.sp, fontFamily = FontFamily.Monospace,
                     modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 16.dp)
@@ -646,8 +598,10 @@ private fun ServerRow(
                 }
             )
             .border(1.dp, if (isThisConnected) AccentLine else Color.Transparent, RowShape)
-            // Недоступные (по подписке / закрытые в «Доступе» / статус из админки) не нажимаются
-            .combinedClickable(enabled = server.canConnect && DevRoutes.available(server), onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(
+                onClick = { if (server.canConnect && DevRoutes.available(server)) onClick() },
+                onLongClick = onLongClick
+            )
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -662,22 +616,7 @@ private fun ServerRow(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Chip(
-                    when (server.server_type) {
-                        "vless" -> when (server.vless_transport) {
-                            "xhttp" -> "VLESS · XHTTP · Xray"
-                            "ws" -> "VLESS · WS"
-                            "grpc" -> "VLESS · gRPC"
-                            "openflux", "olcrtc" -> "VLESS · ${server.vless_transport}"
-                            else -> server.vless_engine?.let { "VLESS+Reality · $it" } ?: "VLESS+Reality"
-                        }
-                        "hysteria"      -> "Hysteria2"
-                        "trojan"        -> "Trojan"
-                        "openvpn_cloak" -> "OpenVPN+Cloak"
-                        "bypass"        -> stringResource(R.string.home_proto_bypass)
-                        else            -> "AmneziaWG"
-                    }
-                )
+                Chip(protocolLabel(server))
                 // Сервис без логов; если на доступном сервере их временно включили — видно сразу
                 if (server.logs_enabled && (server.canConnect || isThisConnected)) {
                     Chip(stringResource(R.string.home_logs_on), ErrorRed, ErrorSoft)
@@ -703,8 +642,9 @@ private fun ServerRow(
             }
         }
         Spacer(modifier = Modifier.width(8.dp))
-        Column(Modifier.fillMaxWidth(0.30f), horizontalAlignment = Alignment.End) {
+        Box(Modifier.fillMaxWidth(0.30f), contentAlignment = Alignment.CenterEnd) {
             Text(
+                modifier = Modifier.padding(vertical = 14.dp),
                 textAlign = TextAlign.End,
                 text = when {
                     isThisConnected      -> stringResource(R.string.home_status_connected)
@@ -739,20 +679,29 @@ private fun ServerRow(
                 fontSize = 10.sp, fontFamily = FontFamily.Monospace
             )
             if (isFavorite) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Icon(Icons.Rounded.Star, contentDescription = null, tint = Accent, modifier = Modifier.size(15.dp))
+                Icon(Icons.Rounded.Star, contentDescription = null, tint = Accent,
+                    modifier = Modifier.align(Alignment.TopEnd).size(14.dp))
             }
         }
     }
 }
 
 @Composable
-private fun ServerMenuItem(text: String, color: Color, onClick: () -> Unit) {
-    Text(
-        text, color = color, fontSize = Grid.caption, fontFamily = FontFamily.Monospace,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp)
-    )
-}
+internal fun protocolLabel(server: ServerResponse): String =
+    when (server.server_type) {
+        "vless" -> when (server.vless_transport) {
+            "xhttp" -> "VLESS · XHTTP · Xray"
+            "ws" -> "VLESS · WS"
+            "grpc" -> "VLESS · gRPC"
+            "openflux", "olcrtc" -> "VLESS · ${server.vless_transport}"
+            else -> server.vless_engine?.let { "VLESS+Reality · $it" } ?: "VLESS+Reality"
+        }
+        "hysteria"      -> "Hysteria2"
+        "trojan"        -> "Trojan"
+        "openvpn_cloak" -> "OpenVPN+Cloak"
+        "bypass"        -> stringResource(R.string.home_proto_bypass)
+        else            -> "AmneziaWG"
+    }
 
 @Composable
 private fun RegionSelector(enabled: Boolean, connected: ServerResponse?) {
@@ -770,17 +719,11 @@ private fun RegionSelector(enabled: Boolean, connected: ServerResponse?) {
                         .background(if (selected) Accent.copy(alpha = 0.13f) else Color.Transparent)
                         .clickable(enabled = enabled && !selected) {
                             expanded = false
-                            val vpn = connected?.takeUnless { it.server_type == "bypass" }
-                            if (index == 1 && vpn != null && DevRoutes.endpoint(vpn, true) == null) {
-                                android.widget.Toast.makeText(context, R.string.no_relay, android.widget.Toast.LENGTH_LONG).show()
-                            } else {
-                                DevRoutes.select(context, index == 1)
-                                if (vpn != null) ConnectionManager.requestConnect(vpn)
-                            }
+                            changeRegion(context, index == 1, connected)
                         }.heightIn(min = Grid.row).wrapContentHeight())
             }
         }
-        run {
+        if (ru) {
             val city = stringResource(R.string.relay_moscow)
             Box(Modifier.fillMaxWidth()) {
                 Row(
@@ -794,10 +737,10 @@ private fun RegionSelector(enabled: Boolean, connected: ServerResponse?) {
                     Text(stringResource(R.string.relay_label), color = TextMuted, fontSize = Grid.caption,
                         modifier = Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
-                    Text(if (ru) city else "—", color = if (ru) TextPrimary else TextMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(city, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.width(4.dp))
                     Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null,
-                        tint = if (ru) Accent else Color.Transparent, modifier = Modifier.size(Grid.arrow))
+                        tint = Accent, modifier = Modifier.size(Grid.arrow))
                 }
                 // Match the popup width so its trailing edge lines up with the row.
                 val menuWidth = 200.dp
@@ -826,4 +769,16 @@ private fun RegionSelector(enabled: Boolean, connected: ServerResponse?) {
             }
         }
     }
+}
+
+internal fun changeRegion(context: Context, ru: Boolean, connected: ServerResponse?) {
+    if (ConnectionManager.isConnecting.value || ConnectionManager.isDisconnecting.value ||
+        ConnectionManager.pending.value != null || ru == DevRoutes.ru) return
+    val vpn = connected?.takeUnless { it.server_type == "bypass" }
+    if (ru && vpn != null && DevRoutes.endpoint(vpn, true) == null) {
+        android.widget.Toast.makeText(context, R.string.no_relay, android.widget.Toast.LENGTH_LONG).show()
+        return
+    }
+    DevRoutes.select(context, ru)
+    if (vpn != null) ConnectionManager.requestConnect(vpn)
 }

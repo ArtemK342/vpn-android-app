@@ -73,6 +73,15 @@ class SplitTunnelingTest {
         assertEquals(on.fingerprint(), on.copy(sitesExcluded = setOf("a.com")).fingerprint())
     }
 
+    @Test fun masterSwitchPreservesBothPolicies() {
+        val active = SplitTunnelingSettings(appsEnabled = true, appsMode = SplitMode.INCLUDE,
+            appsIncluded = setOf("org.example"), sitesEnabled = true, sitesExcluded = setOf("example.org"))
+        val paused = active.copy(manualEnabled = false)
+        assertFalse(paused.anyActive)
+        assertEquals(SplitTunnelingSettings().fingerprint(), paused.fingerprint())
+        assertEquals(active, paused.copy(manualEnabled = true))
+    }
+
     @Test fun wgAppRules() {
         val cfg = "[Interface]\nPrivateKey = x\nAddress = 10.0.0.2/32\n\n[Peer]\nPublicKey = y\n"
         val s = SplitTunnelingSettings(appsEnabled = true, appsMode = SplitMode.INCLUDE,

@@ -19,6 +19,13 @@ class AppLogTest {
         assertEquals("code <code>", r("code 1234567812345678"))
     }
 
+    @Test fun subscriptionLinksRemoved() {
+        for (prefix in listOf("", "https://api.fsociety-vpn.org", "happ://add/https://api.fsociety-vpn.org")) {
+            assertEquals("failed <subscription>", r("failed " + prefix + "/api/sub/test_token-123"))
+        }
+        assertEquals("<vless>", r("vless://test@example.org:443?security=reality"))
+    }
+
     @Test fun normalTextKept() {
         val line = "подключение: wireguard 3f2a (новый ключ), bypass strategy: IOException"
         assertEquals(line, r(line))

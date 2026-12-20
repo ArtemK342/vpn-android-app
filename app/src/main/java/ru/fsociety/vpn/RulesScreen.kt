@@ -27,6 +27,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -45,10 +46,6 @@ import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ru.fsociety.vpn.ui.theme.*
-
-// Значки разделов — одним цветом, темнее основного (раньше эмодзи выбивались по цвету и стилю)
-private val RulesIconGreen: Color get() = themed(0xFF8DB51E, 0xFF5BA300)
-private val RulesIconBg: Color get() = themed(0xFF161C0A, 0xFFE3EDCC)
 
 data class AppInfo(
     val packageName: String,
@@ -122,12 +119,7 @@ fun RulesScreen(
     onSettingsChange: (SplitTunnelingSettings) -> Unit
 ) {
     if (DevRoutes.ru) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Grid.edge)) {
-            SectionLabel(stringResource(R.string.rules_title))
-            Spacer(Modifier.height(Grid.gap))
-            Text(stringResource(R.string.auto_region), color = TextMuted, fontSize = Grid.body,
-                modifier = Modifier.fillMaxWidth().card().padding(Grid.inset))
-        }
+        AutomaticRoutes()
         return
     }
     var currentScreen by remember { mutableStateOf("main") }
@@ -140,26 +132,20 @@ fun RulesScreen(
     when (currentScreen) {
         "apps" -> AppsRulesScreen(settings, onSettingsChange, onBack = { currentScreen = "main" })
         "sites" -> SitesRulesScreen(settings, onSettingsChange, onBack = { currentScreen = "main" })
-        else -> RulesMainScreen(settings, onNavigate = { currentScreen = it })
+        else -> RulesMainScreen(settings, onSettingsChange, onNavigate = { currentScreen = it })
     }
 }
 
 @Composable
-fun RulesMainScreen(settings: SplitTunnelingSettings, onNavigate: (String) -> Unit) {
+fun RulesMainScreen(settings: SplitTunnelingSettings, onSettingsChange: (SplitTunnelingSettings) -> Unit, onNavigate: (String) -> Unit) {
     val connected by ConnectionManager.connectedServer
     val applied by ConnectionManager.appliedRules
     val isConnecting by ConnectionManager.isConnecting
     // Подключены протоколом с правилами, а правила с тех пор поменялись — применяются переподключением
     val needsApply = connected != null && applied != null && applied != settings.fingerprint()
 
-    Column(modifier = Modifier.fillMaxSize().background(BgDark).verticalScroll(rememberScrollState())) {
-        Column(modifier = Modifier.statusBarsPadding().padding(24.dp)) {
-            Text(stringResource(R.string.rules_section), color = Accent, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(stringResource(R.string.rules_title), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
-        HorizontalDivider(color = Border)
-
+    RoutingPage {
+        ManualOverview(settings, onSettingsChange)
         if (needsApply) {
             Row(
                 modifier = Modifier.fillMaxWidth().background(Surface).padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
@@ -178,22 +164,22 @@ fun RulesMainScreen(settings: SplitTunnelingSettings, onNavigate: (String) -> Un
             HorizontalDivider(color = Border)
         }
 
-        RulesMenuItem(
-            icon = { Text(".com", color = RulesIconGreen, fontSize = Grid.caption, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace) },
+        RulesMenuItem(enabled = settings.manualEnabled,
+            icon = { Text(".com", color = Accent, fontSize = Grid.caption, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace) },
             title = stringResource(R.string.rules_sites),
             subtitle = when {
-                !settings.sitesEnabled -> stringResource(R.string.rules_off)
+                !settings.manualEnabled || !settings.sitesEnabled -> stringResource(R.string.rules_off)
                 settings.sites.isEmpty() -> stringResource(R.string.rules_list_empty)
                 settings.sitesMode == SplitMode.EXCLUDE -> stringResource(R.string.rules_sites_exclude_n, settings.sites.size)
                 else -> stringResource(R.string.rules_sites_include_n, settings.sites.size)
             },
             onClick = { onNavigate("sites") }
         )
-        RulesMenuItem(
-            icon = { Icon(Icons.Filled.Apps, contentDescription = null, tint = RulesIconGreen, modifier = Modifier.size(22.dp)) },
+        RulesMenuItem(enabled = settings.manualEnabled,
+            icon = { Icon(Icons.Filled.Apps, contentDescription = null, tint = Accent, modifier = Modifier.size(22.dp)) },
             title = stringResource(R.string.rules_apps),
             subtitle = when {
-                !settings.appsEnabled -> stringResource(R.string.rules_off)
+                !settings.manualEnabled || !settings.appsEnabled -> stringResource(R.string.rules_off)
                 settings.apps.isEmpty() -> stringResource(R.string.rules_list_empty)
                 settings.appsMode == SplitMode.EXCLUDE -> stringResource(R.string.rules_apps_exclude_n, settings.apps.size)
                 else -> stringResource(R.string.rules_apps_include_n, settings.apps.size)
@@ -201,37 +187,33 @@ fun RulesMainScreen(settings: SplitTunnelingSettings, onNavigate: (String) -> Un
             onClick = { onNavigate("apps") }
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
         Text(
             stringResource(R.string.rules_support),
             color = Warn, fontSize = 10.sp, fontFamily = FontFamily.Monospace,
-            modifier = Modifier.padding(horizontal = Grid.page)
+            modifier = Modifier.padding(horizontal = Grid.small)
         )
-        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
 @Composable
-private fun RulesMenuItem(icon: @Composable () -> Unit, title: String, subtitle: String, onClick: () -> Unit) {
+private fun RulesMenuItem(enabled: Boolean, icon: @Composable () -> Unit, title: String, subtitle: String, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
-            .padding(horizontal = Grid.edge + Grid.inset, vertical = Grid.gap),
+        modifier = Modifier.fillMaxWidth().card().clickable(enabled = enabled, onClick = onClick)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.55f }.padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            modifier = Modifier.size(40.dp).background(RulesIconBg, RoundedCornerShape(8.dp)),
+            modifier = Modifier.size(40.dp).background(AccentSoft, Grid.corner),
             contentAlignment = Alignment.Center
         ) { icon() }
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(Grid.gap))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Text(subtitle, color = TextMuted, fontSize = Grid.caption)
         }
         Icon(Icons.Filled.ChevronRight, null, tint = TextDim, modifier = Modifier.size(Grid.arrow))
     }
-    HorizontalDivider(color = Border)
 }
-
 
 @Composable
 private fun RuleToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
