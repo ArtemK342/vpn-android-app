@@ -40,6 +40,11 @@ internal object DevRoutes {
         return if (port in setOf(51820, 443) && address == "$MSK:$port") "$NL:$port" else address
     }
 
+    // The catalog already points NL at Moscow. Only Global replaces that address.
+    // Other locations keep their direct latency instead of showing the relay's ping.
+    fun pingTarget(server: ServerResponse, useMoscow: Boolean): String? =
+        if (useMoscow) server.endpoint else endpoint(server, false) ?: server.endpoint
+
     fun available(server: ServerResponse) = !ru || server.server_type == "bypass" ||
         (server.server_type in setOf("wireguard", "vless") && endpoint(server, true) != null)
 
@@ -61,4 +66,12 @@ internal object DevRoutes {
         proxy.addProperty("server_port", target.substringAfter(':').toInt())
         return root.toString()
     }
+}
+
+internal class RoutePings(private val byTarget: Map<String, Int> = emptyMap()) {
+    fun forRegion(servers: List<ServerResponse>, useMoscow: Boolean): Map<String, Int> =
+        servers.mapNotNull { server ->
+            val target = DevRoutes.pingTarget(server, useMoscow) ?: return@mapNotNull null
+            byTarget[target]?.let { server.id to it }
+        }.toMap()
 }

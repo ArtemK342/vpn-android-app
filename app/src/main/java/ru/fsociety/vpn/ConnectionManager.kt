@@ -604,7 +604,7 @@ object ConnectionManager {
         val best = try {
             val servers = ApiClient.service.getServers(bearer())
             val candidates = servers.filter { it.server_type == "wireguard" && it.canConnect && it.allow_auto_connect }
-            autoSelectServer(candidates, measureAllPings(candidates), wireguardOnly = true)
+            autoSelectServer(candidates, measureAllPings(candidates).forRegion(candidates, DevRoutes.ru), wireguardOnly = true)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

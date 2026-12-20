@@ -59,12 +59,9 @@ fun formatBytes(bytes: Long, context: Context): String {
     }
 }
 
-suspend fun measurePing(serverId: String, servers: List<ServerResponse>): Int =
+private suspend fun measurePing(address: String): Int =
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val server = servers.firstOrNull { it.id == serverId } ?: return@withContext 999
-        // Both region tabs share the direct (Global) latency for each server.
-        val routed = DevRoutes.endpoint(server, useMoscow = false)
-        val parts = (routed ?: server.endpoint)?.split(":") ?: return@withContext 999
+        val parts = address.split(":")
         val host = parts.firstOrNull()?.takeIf { it.isNotEmpty() } ?: return@withContext 999
         val port = parts.getOrNull(1)?.toIntOrNull() ?: 443
         fun tcpPing(p: Int): Int? = try {
@@ -143,11 +140,13 @@ fun autoSelectServer(
         .minByOrNull { pings[it.id] ?: 999 }
 
 /** Пинги всех серверов параллельно; возвращаются разом, чтобы в списке появлялись одновременно. */
-suspend fun measureAllPings(servers: List<ServerResponse>): Map<String, Int> =
+internal suspend fun measureAllPings(servers: List<ServerResponse>): RoutePings =
     kotlinx.coroutines.coroutineScope {
-        servers.map { server -> async { server.id to measurePing(server.id, servers) } }
-            .awaitAll()
-            .toMap()
+        val targets = servers.flatMap { server ->
+            listOfNotNull(DevRoutes.pingTarget(server, false), DevRoutes.pingTarget(server, true))
+        }.distinct()
+        val results = targets.map { address -> async { address to measurePing(address) } }.awaitAll().toMap()
+        RoutePings(results)
     }
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)

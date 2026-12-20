@@ -5,6 +5,23 @@ import org.junit.Test
 import com.google.gson.JsonParser
 
 class DevRoutesTest {
+    @Test fun nlLatencyDoesNotLeakAcrossModesOrProtocols() {
+        val awg = ServerResponse(id = "fe9e3e1c-a438-4d82-be55-01817568d54c",
+            name = "Meppel", endpoint = "91.188.222.230:51820")
+        val vless = awg.copy(id = "a71f7b53-8d3d-4f5b-bf57-c7fdecbd2e70",
+            server_type = "vless", endpoint = "91.188.222.230:443")
+        val fi = ServerResponse(id = "70703012-7549-4149-a7b1-6623b32fa24b",
+            server_type = "vless", endpoint = "178.236.244.169:443")
+        val servers = listOf(awg, vless, fi)
+        val pings = RoutePings(mapOf("91.124.19.60:51820" to 999, "91.124.19.60:443" to 999,
+            "91.188.222.230:51820" to 37, "91.188.222.230:443" to 31, "178.236.244.169:443" to 80))
+        assertEquals(mapOf(awg.id to 999, vless.id to 999, fi.id to 80), pings.forRegion(servers, false))
+        assertEquals(mapOf(awg.id to 37, vless.id to 31, fi.id to 80), pings.forRegion(servers, true))
+        for (server in listOf(awg, vless)) for (ru in listOf(false, true)) {
+            assertEquals(DevRoutes.endpoint(server, ru), DevRoutes.pingTarget(server, ru))
+        }
+    }
+
     @Test fun amneziaTargetsAndCache() {
         val ports = mapOf(
             "ab30a0d0-ac89-4179-805f-ff4b65e30693" to 51821,
