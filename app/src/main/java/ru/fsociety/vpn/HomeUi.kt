@@ -46,6 +46,19 @@ import ru.fsociety.vpn.ui.theme.*
  * векторные флаги (эмодзи-флаги на части телефонов показываются буквами), плашки протокола.
  */
 
+internal object Grid {
+    val edge = 12.dp
+    val inset = 18.dp
+    val gap = 12.dp
+    val small = 6.dp
+    val row = 48.dp
+    val body = 14.sp
+    val caption = 12.sp
+    val arrow = 18.dp
+    val page = 24.dp
+    val corner = RoundedCornerShape(10.dp)
+}
+
 /** Карточка: фон Bg2, рамка, скругление 16 dp. */
 fun Modifier.card(): Modifier = this
     .clip(CardShape)
@@ -62,7 +75,7 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun Chip(text: String, color: Color = TextMuted, background: Color = Surface) {
     Text(
-        text, color = color, fontSize = 9.sp, lineHeight = 12.sp, fontFamily = FontFamily.Monospace, maxLines = 1,
+        text, color = color, fontSize = 9.sp, lineHeight = 12.sp, fontFamily = FontFamily.Monospace,
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
             .background(background)
@@ -164,7 +177,7 @@ fun PowerButton(
             Spacer(Modifier.height(4.dp))
             Text(
                 label, color = content.copy(alpha = if (enabled) 1f else 0.5f), fontSize = 9.sp,
-                fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, maxLines = 1
+                fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
         }
     }

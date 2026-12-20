@@ -63,6 +63,7 @@ data class ServerResponse(
     val is_whitelist: Boolean = false,
     // Вид VLESS (tcp / grpc / ws / xhttp / openflux) — «openflux»: «Белый список №3» (документ Mail.ru)
     val vless_transport: String? = null,
+    val vless_engine: String? = null,
     val status: String = "active",          // active | testing | degraded | attacked | maintenance | down | coming_soon | beta | hidden
     val status_message: String? = null,
     val status_message_extra: String? = null,
@@ -87,7 +88,7 @@ data class ServerResponse(
     // English name when the app language is English (falls back to the default name).
     fun displayName(lang: String): String =
         (if (lang == "en" && !name_en.isNullOrBlank()) name_en else name).let {
-            if (BuildConfig.DEBUG && !isReserve) it.removeSuffix(" (relay)") else it
+            if (!isReserve) it.removeSuffix(" (relay)") else it
         }
 }
 
@@ -282,6 +283,12 @@ data class ExternalSubResponse(val url: String = "")
 // ── Интерфейс API ──
 
 interface ApiService {
+    @GET("ru-region")
+    suspend fun regionPolicy(): RegionPolicy
+
+    @GET("web-sales")
+    suspend fun purchaseStatus(): PurchaseStatus
+
 
     // Вход — форма urlencoded как на сайте
     @FormUrlEncoded

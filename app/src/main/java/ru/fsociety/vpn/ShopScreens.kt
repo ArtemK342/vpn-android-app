@@ -58,15 +58,25 @@ fun SubscriptionTab(token: String, user: UserResponse?, subscription: Subscripti
     var message by remember { mutableStateOf<Pair<String, Boolean>?>(null) }   // текст, ошибка?
     val account = if (user?.account_type == "numeric") stringResource(R.string.shop_anon_account) else (user?.email ?: "")
     val strDone = stringResource(R.string.shop_redeem_ok)
+    var sales by remember { mutableStateOf<Boolean?>(null) }
+    val paused = stringResource(R.string.sales_paused)
+    LaunchedEffect(staff) {
+        while (!staff) {
+            sales = try { ApiClient.service.purchaseStatus().purchases_enabled }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { false }
+            kotlinx.coroutines.delay(30_000)
+        }
+    }
     val strSold = stringResource(R.string.shop_sold_out)
 
     Column(modifier = Modifier.fillMaxSize().background(BgDark).verticalScroll(rememberScrollState())) {
         ShopHeader(stringResource(R.string.settings_subscription), onBack)
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(Grid.edge)) {
             // Статус
-            Column(modifier = Modifier.fillMaxWidth().card().padding(18.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().card().padding(Grid.inset)) {
                 SectionLabel(stringResource(R.string.shop_status_label))
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(Grid.small))
                 Text(
                     when {
                         staff -> stringResource(R.string.shop_status_staff)
@@ -76,14 +86,14 @@ fun SubscriptionTab(token: String, user: UserResponse?, subscription: Subscripti
                     color = if (active || staff) Accent else TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold
                 )
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Grid.gap))
             // Купить за звёзды
             if (!staff) {
-                Column(modifier = Modifier.fillMaxWidth().card().padding(18.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().card().padding(Grid.inset)) {
                     SectionLabel(stringResource(R.string.shop_buy_label))
-                    Spacer(Modifier.height(6.dp))
-                    Text(stringResource(R.string.shop_buy_text), color = TextMuted, fontSize = 12.sp, lineHeight = 17.sp)
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(Grid.small))
+                    Text(stringResource(R.string.shop_buy_text), color = TextMuted, fontSize = Grid.caption, lineHeight = 17.sp)
+                    Spacer(Modifier.height(Grid.gap))
                     Button(
                         onClick = {
                             busy = true; message = null
@@ -92,26 +102,26 @@ fun SubscriptionTab(token: String, user: UserResponse?, subscription: Subscripti
                                     val r = ApiClient.service.starsOrder("Bearer $token")
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.url)))
                                 } catch (e: retrofit2.HttpException) {
-                                    message = (if (e.code() == 409) strSold else AppErrors.text(context, e)) to true
+                                    message = (if (e.code() == 409 && e.response()?.errorBody()?.string()?.contains("web_sales_paused") == true) { sales = false; paused } else if (e.code() == 409) strSold else AppErrors.text(context, e)) to true
                                 } catch (e: Exception) {
                                     message = AppErrors.text(context, e) to true
                                 } finally { busy = false }
                             }
                         },
-                        enabled = !busy,
-                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                        enabled = !busy && sales == true,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = Grid.row),
                         colors = ButtonDefaults.buttonColors(containerColor = AccentFill, contentColor = OnAccent),
                         shape = BtnShape
-                    ) { Text("⭐ " + stringResource(R.string.shop_buy_stars), fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+                    ) { Text(when (sales) { null -> stringResource(R.string.sales_check); false -> paused; true -> "⭐ " + stringResource(R.string.shop_buy_stars) }, fontWeight = FontWeight.Bold, fontSize = Grid.body) }
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Grid.gap))
             }
             // Активировать код
-            Column(modifier = Modifier.fillMaxWidth().card().padding(18.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().card().padding(Grid.inset)) {
                 SectionLabel(stringResource(R.string.shop_code_label))
-                Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.shop_code_text, account), color = TextMuted, fontSize = 12.sp, lineHeight = 17.sp)
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Grid.small))
+                Text(stringResource(R.string.shop_code_text, account), color = TextMuted, fontSize = Grid.caption, lineHeight = 17.sp)
+                Spacer(Modifier.height(Grid.gap))
                 OutlinedTextField(
                     value = code, onValueChange = { code = it.uppercase().take(16) },
                     placeholder = { Text("FS-XXXX-XXXX", fontFamily = FontFamily.Monospace, color = TextDim) },
@@ -138,13 +148,13 @@ fun SubscriptionTab(token: String, user: UserResponse?, subscription: Subscripti
                         }
                     },
                     enabled = !busy && code.isNotBlank() && !staff,
-                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Grid.row),
                     colors = ButtonDefaults.buttonColors(containerColor = Surface, contentColor = TextPrimary),
                     shape = BtnShape
                 ) { Text(stringResource(R.string.shop_code_btn), fontWeight = FontWeight.SemiBold) }
             }
             message?.let { (text, err) ->
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Grid.gap))
                 Text(text, color = if (err) ErrorRed else Accent, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
             }
         }
@@ -163,21 +173,21 @@ fun PaymentsTab(token: String, onBack: () -> Unit) {
     }
     Column(modifier = Modifier.fillMaxSize().background(BgDark).verticalScroll(rememberScrollState())) {
         ShopHeader(stringResource(R.string.settings_payments), onBack)
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(Grid.edge)) {
             when {
                 items == null && !failed -> Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = Accent, modifier = Modifier.size(28.dp))
                 }
                 items.isNullOrEmpty() -> Text(
                     stringResource(if (failed) R.string.shop_payments_failed else R.string.shop_payments_empty),
-                    color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(12.dp)
+                    color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(Grid.edge)
                 )
                 else -> Column(modifier = Modifier.fillMaxWidth().card().padding(vertical = 6.dp)) {
                     items!!.forEach { p ->
                         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(stringResource(R.string.shop_plan_month), color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.shop_plan_month), color = TextPrimary, fontSize = Grid.body, fontWeight = FontWeight.SemiBold)
                                 Text("${shortDate(p.created_at)} · ${when (p.method) {
                                     "telegram_stars" -> stringResource(R.string.shop_method_stars)
                                     "tribute" -> "Tribute"
@@ -185,7 +195,7 @@ fun PaymentsTab(token: String, onBack: () -> Unit) {
                                 }}${if (p.refunded) " · " + stringResource(R.string.shop_refunded) else ""}",
                                     color = TextMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                             }
-                            Text(formatAmount(p.amount, p.currency), color = TextPrimary, fontSize = 14.sp, fontFamily = FontFamily.Monospace)
+                            Text(formatAmount(p.amount, p.currency), color = TextPrimary, fontSize = Grid.body, fontFamily = FontFamily.Monospace)
                         }
                     }
                 }

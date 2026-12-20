@@ -79,7 +79,7 @@ fun ExternalConfigDialog(
             Column {
                 Text(stringResource(R.string.ext_title), color = Accent, fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp)
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(Grid.small))
                 Text(server.displayName(lang) + if (isAwg) " · AmneziaWG" else " · VLESS",
                     color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
@@ -104,14 +104,14 @@ fun ExternalConfigDialog(
                             ExtButton(stringResource(R.string.ext_vless_get), enabled = !busy, accent = true) { getVlessAccess() }
                         } else {
                             ExtSecret(stringResource(R.string.ext_vless_line), vlessLine, context)
-                            Spacer(Modifier.height(12.dp))
+                            Spacer(Modifier.height(Grid.gap))
                             ExtSecret(stringResource(R.string.ext_vless_sub), ext.sub_url, context)
                         }
                     }
                 }
                 error?.let { Spacer(Modifier.height(8.dp)); Text(it, color = ErrorRed, fontSize = 11.sp, fontFamily = FontFamily.Monospace) }
                 if (ext.entitled) {
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(Grid.gap))
                     Text(stringResource(R.string.ext_slots, ext.slots.used, ext.slots.max) + " " +
                         stringResource(R.string.ext_manage), color = TextMuted, fontSize = 10.sp,
                         fontFamily = FontFamily.Monospace, lineHeight = 14.sp)
@@ -147,7 +147,7 @@ private fun ExtButton(text: String, enabled: Boolean, accent: Boolean, onClick: 
 @Composable
 private fun ExtSecret(label: String, value: String, context: Context) {
     Text(label.uppercase(), color = TextMuted, fontSize = 9.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp)
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(Grid.small))
     Box(
         Modifier.fillMaxWidth().heightIn(max = 110.dp).background(BgDark).border(1.dp, Border)
             .verticalScroll(rememberScrollState()).padding(10.dp)

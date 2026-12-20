@@ -114,13 +114,13 @@ fun PolicyViewerScreen(url: String, title: String, onBack: () -> Unit) {
         ) {
             Text(
                 text = stringResource(R.string.privacy_screen_back),
-                color = Accent, fontSize = 12.sp,
+                color = Accent, fontSize = Grid.caption,
                 fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clickable { onBack() }
             )
             Spacer(modifier = Modifier.width(16.dp))
             Text(
-                text = title, color = TextPrimary, fontSize = 12.sp,
+                text = title, color = TextPrimary, fontSize = Grid.caption,
                 fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp
             )
         }
@@ -249,7 +249,7 @@ private fun AnonCodeResultScreen(result: AnonResult, onLogin: (String, String) -
             onDismissRequest = { confirmLeave = false },
             containerColor = Bg2,
             title = { Text(stringResource(R.string.anon_back_title), color = TextPrimary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold) },
-            text = { Text(stringResource(R.string.anon_back_text), color = TextMuted, fontSize = 12.sp, fontFamily = FontFamily.Monospace) },
+            text = { Text(stringResource(R.string.anon_back_text), color = TextMuted, fontSize = Grid.caption, fontFamily = FontFamily.Monospace) },
             confirmButton = {
                 TextButton(onClick = { confirmLeave = false; onLogin(result.accessToken, result.refreshToken) }) {
                     Text(stringResource(R.string.anon_code_login_btn), color = Accent, fontFamily = FontFamily.Monospace)
@@ -327,7 +327,7 @@ private fun AnonCodeResultScreen(result: AnonResult, onLogin: (String, String) -
                     .padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(stringResource(R.string.anon_share_label), color = Accent, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, letterSpacing = 0.2.sp)
+                Text(stringResource(R.string.anon_share_label), color = Accent, fontSize = Grid.caption, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, letterSpacing = 0.2.sp)
             }
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -373,7 +373,7 @@ private fun AnonRegisterScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = Grid.page)
                 .padding(top = 80.dp, bottom = 24.dp)
         ) {
             Row {
@@ -385,7 +385,7 @@ private fun AnonRegisterScreen(
 
             Spacer(modifier = Modifier.height(40.dp))
 
-            Text(stringResource(R.string.anon_register_desc), color = TextMuted, fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.anon_register_desc), color = TextMuted, fontSize = Grid.caption, fontFamily = FontFamily.Monospace, modifier = Modifier.fillMaxWidth())
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -397,7 +397,7 @@ private fun AnonRegisterScreen(
             )
 
             if (errorMsg.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(Grid.gap))
                 Text(errorMsg, color = ErrorRed, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
             }
 
@@ -516,7 +516,7 @@ fun LoginScreen(onLogin: (String, String) -> Unit, onRegister: () -> Unit) {
             text = {
                 Column {
                     Text(stringResource(R.string.forgot_desc), color = TextMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(Grid.gap))
                     if (!forgotSent) {
                         OutlinedTextField(
                             value = forgotEmail, onValueChange = { forgotEmail = it; forgotMsg = "" },
@@ -577,7 +577,7 @@ fun LoginScreen(onLogin: (String, String) -> Unit, onRegister: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = Grid.page)
                 .padding(top = 72.dp, bottom = 24.dp)
         ) {
             Row {
@@ -620,7 +620,7 @@ fun LoginScreen(onLogin: (String, String) -> Unit, onRegister: () -> Unit) {
                         focusedLabelColor = Accent, unfocusedLabelColor = TextMuted,
                         focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary, cursorColor = Accent)
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(Grid.gap))
                 Text(
                     stringResource(R.string.login_forgot_password), color = TextMuted, fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace, textDecoration = TextDecoration.Underline,
@@ -657,7 +657,7 @@ fun LoginScreen(onLogin: (String, String) -> Unit, onRegister: () -> Unit) {
             }
 
             if (errorMsg.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(Grid.gap))
                 Text(errorMsg, color = ErrorRed, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
             }
 
@@ -705,12 +705,12 @@ fun LoginScreen(onLogin: (String, String) -> Unit, onRegister: () -> Unit) {
                 else Text(stringResource(R.string.login_btn), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(Grid.gap))
 
             // Ссылка «Зарегистрироваться» — в обоих режимах, но ведёт в разные места
             Text(
                 text = stringResource(R.string.login_btn_register),
-                color = Accent, fontSize = 12.sp,
+                color = Accent, fontSize = Grid.caption,
                 fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clickable {
                     if (isAnonymousMode) showAnonRegister = true else onRegister()
@@ -723,7 +723,7 @@ fun LoginScreen(onLogin: (String, String) -> Unit, onRegister: () -> Unit) {
 
             Button(
                 onClick = { isAnonymousMode = !isAnonymousMode; errorMsg = "" },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = Grid.row),
                 colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = TextMuted),
                 shape = BtnShape,
                 border = androidx.compose.foundation.BorderStroke(1.dp, Border)
@@ -766,7 +766,7 @@ fun LoginScreen(onLogin: (String, String) -> Unit, onRegister: () -> Unit) {
                                 color = if (language == code) Accent else TextPrimary,
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp
+                                fontSize = Grid.caption
                             )
                         },
                         onClick = {
@@ -826,7 +826,7 @@ fun RegisterScreen(onBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = Grid.page)
                 .padding(top = 80.dp, bottom = 24.dp)
         ) {
             Row {
@@ -877,11 +877,11 @@ fun RegisterScreen(onBack: () -> Unit) {
             )
 
             if (errorMsg.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(Grid.gap))
                 Text(errorMsg, color = ErrorRed, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
             }
             if (successMsg.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(Grid.gap))
                 Text(successMsg, color = Accent, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
             }
 
@@ -894,7 +894,7 @@ fun RegisterScreen(onBack: () -> Unit) {
                 onOpenTerms   = { showPolicyTitle = strTermsTitle;   showPolicyUrl = policyAssetUrl("terms",   lang2) }
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(Grid.gap))
 
             Button(
                 onClick = {
@@ -926,7 +926,7 @@ fun RegisterScreen(onBack: () -> Unit) {
                 shape = BtnShape
             ) {
                 if (isLoading) CircularProgressIndicator(color = OnAccent, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                else Text(stringResource(R.string.login_btn_register), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                else Text(stringResource(R.string.login_btn_register), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = Grid.caption)
             }
 
             Spacer(modifier = Modifier.height(16.dp))

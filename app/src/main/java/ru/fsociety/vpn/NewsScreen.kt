@@ -225,14 +225,14 @@ fun NewsScreen() {
                     // Есть сохранённые — без крутилки и без ошибки внизу: они уже на экране
                     loading && items.isEmpty() -> CircularProgressIndicator(color = Accent, modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
                     error && items.isEmpty() -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(stringResource(R.string.news_error), color = TextMuted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                        Text(stringResource(R.string.news_error), color = TextMuted, fontSize = Grid.caption, fontFamily = FontFamily.Monospace)
                         TextButton(onClick = {
                             scope.launch { NewsFeed.refresh(context, force = true) }
                         }) {
                             Text(stringResource(R.string.news_retry), color = Accent, fontFamily = FontFamily.Monospace)
                         }
                     }
-                    items.isEmpty() && !loading -> Text(stringResource(R.string.news_empty), color = TextMuted, fontSize = 12.sp,
+                    items.isEmpty() && !loading -> Text(stringResource(R.string.news_empty), color = TextMuted, fontSize = Grid.caption,
                         fontFamily = FontFamily.Monospace)
                     else -> Spacer(modifier = Modifier.height(8.dp))
                 }
@@ -245,7 +245,7 @@ fun NewsScreen() {
 private fun NewsCard(news: NewsItem, lang: String) {
     val context = LocalContext.current
     val maxWidth = context.resources.displayMetrics.widthPixels
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Grid.page, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val date = formatNewsDate(news.published_at, lang)
         if (date.isNotEmpty()) Text(date, color = Accent, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
@@ -268,5 +268,5 @@ private fun NewsCard(news: NewsItem, lang: String) {
             }
         }
     }
-    HorizontalDivider(color = Border, modifier = Modifier.padding(horizontal = 24.dp))
+    HorizontalDivider(color = Border, modifier = Modifier.padding(horizontal = Grid.page))
 }

@@ -120,6 +120,15 @@ fun RulesScreen(
     settings: SplitTunnelingSettings,
     onSettingsChange: (SplitTunnelingSettings) -> Unit
 ) {
+    if (DevRoutes.ru) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Grid.edge)) {
+            SectionLabel(stringResource(R.string.rules_title))
+            Spacer(Modifier.height(Grid.gap))
+            Text(stringResource(R.string.auto_region), color = TextMuted, fontSize = Grid.body,
+                modifier = Modifier.fillMaxWidth().card().padding(Grid.inset))
+        }
+        return
+    }
     var currentScreen by remember { mutableStateOf("main") }
     val ctx = LocalContext.current
     // Обновить кэш списка приложений заранее, пока открыт главный экран правил
@@ -155,21 +164,21 @@ fun RulesMainScreen(settings: SplitTunnelingSettings, onNavigate: (String) -> Un
                 modifier = Modifier.fillMaxWidth().background(Surface).padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(R.string.rules_apply_text), color = TextPrimary, fontSize = 12.sp,
+                Text(stringResource(R.string.rules_apply_text), color = TextPrimary, fontSize = Grid.caption,
                     modifier = Modifier.weight(1f))
                 TextButton(
                     enabled = !isConnecting,
                     onClick = { connected?.let { ConnectionManager.requestConnect(it) } }
                 ) {
                     Text(stringResource(R.string.rules_apply_btn), color = Accent, fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        fontWeight = FontWeight.Bold, fontSize = Grid.caption)
                 }
             }
             HorizontalDivider(color = Border)
         }
 
         RulesMenuItem(
-            icon = { Text(".com", color = RulesIconGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace) },
+            icon = { Text(".com", color = RulesIconGreen, fontSize = Grid.caption, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace) },
             title = stringResource(R.string.rules_sites),
             subtitle = when {
                 !settings.sitesEnabled -> stringResource(R.string.rules_off)
@@ -195,7 +204,7 @@ fun RulesMainScreen(settings: SplitTunnelingSettings, onNavigate: (String) -> Un
         Text(
             stringResource(R.string.rules_support),
             color = Warn, fontSize = 10.sp, fontFamily = FontFamily.Monospace,
-            modifier = Modifier.padding(horizontal = 24.dp)
+            modifier = Modifier.padding(horizontal = Grid.page)
         )
         Spacer(modifier = Modifier.height(24.dp))
     }
@@ -205,7 +214,7 @@ fun RulesMainScreen(settings: SplitTunnelingSettings, onNavigate: (String) -> Un
 private fun RulesMenuItem(icon: @Composable () -> Unit, title: String, subtitle: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(horizontal = Grid.page, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -215,7 +224,7 @@ private fun RulesMenuItem(icon: @Composable () -> Unit, title: String, subtitle:
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = TextMuted, fontSize = 12.sp)
+            Text(subtitle, color = TextMuted, fontSize = Grid.caption)
         }
         Text("›", color = TextMuted, fontSize = 20.sp)
     }
@@ -237,10 +246,10 @@ private fun RulesHeader(title: String, onBack: () -> Unit) {
 private fun RuleToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable { onChange(!checked) }
-            .padding(horizontal = 24.dp, vertical = 14.dp),
+            .padding(horizontal = Grid.page, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(label, color = TextPrimary, fontSize = Grid.body, modifier = Modifier.weight(1f))
         Switch(
             checked = checked, onCheckedChange = onChange,
             colors = SwitchDefaults.colors(
@@ -265,7 +274,7 @@ private fun ModeOption(title: String, desc: String, selected: Boolean, onClick: 
         )
         Spacer(modifier = Modifier.width(4.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = if (selected) TextPrimary else TextMuted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = if (selected) TextPrimary else TextMuted, fontSize = Grid.body, fontWeight = FontWeight.Bold)
             Text(desc, color = TextMuted, fontSize = 11.sp)
         }
     }
@@ -276,7 +285,7 @@ private fun EmptyListWarning() {
     Text(
         stringResource(R.string.rules_list_empty),
         color = Warn, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp)
+        modifier = Modifier.padding(horizontal = Grid.page, vertical = 6.dp)
     )
 }
 
@@ -335,7 +344,7 @@ fun SitesRulesScreen(
             if (!settings.sitesEnabled) return@LazyColumn
 
             item {
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(Grid.small))
                 ModeOption(
                     stringResource(R.string.rules_mode_exclude_title), stringResource(R.string.rules_mode_exclude_sites_desc),
                     settings.sitesMode == SplitMode.EXCLUDE
@@ -345,7 +354,7 @@ fun SitesRulesScreen(
                     settings.sitesMode == SplitMode.INCLUDE
                 ) { onSettingsChange(settings.copy(sitesMode = SplitMode.INCLUDE)); inputError = "" }
                 if (list.isEmpty()) EmptyListWarning()
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(Grid.small))
                 HorizontalDivider(color = Border)
             }
 
@@ -358,7 +367,7 @@ fun SitesRulesScreen(
                         value = input,
                         onValueChange = { input = it; inputError = "" },
                         placeholder = { Text(stringResource(R.string.rules_sites_placeholder),
-                            fontSize = 12.sp, color = TextMuted, fontFamily = FontFamily.Monospace) },
+                            fontSize = Grid.caption, color = TextMuted, fontFamily = FontFamily.Monospace) },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
@@ -380,7 +389,7 @@ fun SitesRulesScreen(
                     if (inputError.isNotEmpty()) inputError else stringResource(R.string.rules_sites_hint),
                     color = if (inputError.isNotEmpty()) ErrorRed else TextMuted,
                     fontSize = 10.sp, fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = Grid.page, vertical = 6.dp)
                 )
             }
 
@@ -389,7 +398,7 @@ fun SitesRulesScreen(
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 8.dp))
                 // Ряды по 2 кнопки (FlowRow из библиотеки Compose в сборке падал с NoSuchMethodError)
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = Grid.page),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Presets.all.chunked(2).forEach { row ->
@@ -418,10 +427,10 @@ fun SitesRulesScreen(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(Grid.gap))
                 Text(stringResource(R.string.rules_awg_proxy_note), color = TextMuted, fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace, modifier = Modifier.padding(horizontal = 24.dp))
-                Spacer(modifier = Modifier.height(12.dp))
+                    fontFamily = FontFamily.Monospace, modifier = Modifier.padding(horizontal = Grid.page))
+                Spacer(modifier = Modifier.height(Grid.gap))
                 HorizontalDivider(color = Border)
             }
 
@@ -444,7 +453,7 @@ fun SitesRulesScreen(
                 val sorted = list.sortedWith(compareBy({ SplitTunnelingManager.isAppRule(it) }, { SplitTunnelingManager.isIpRule(it) }, { SplitTunnelingManager.displaySite(it) }))
                 items(sorted, key = { it }) { entry ->
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = Grid.page, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -456,7 +465,7 @@ fun SitesRulesScreen(
                             contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(SplitTunnelingManager.displaySite(entry), color = TextPrimary, fontSize = 14.sp,
+                        Text(SplitTunnelingManager.displaySite(entry), color = TextPrimary, fontSize = Grid.body,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         Icon(
                             Icons.Filled.Close,
@@ -519,7 +528,7 @@ fun AppsRulesScreen(
             if (!settings.appsEnabled) return@LazyColumn
 
             item {
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(Grid.small))
                 ModeOption(
                     stringResource(R.string.rules_mode_exclude_title), stringResource(R.string.rules_mode_exclude_apps_desc),
                     settings.appsMode == SplitMode.EXCLUDE
@@ -529,7 +538,7 @@ fun AppsRulesScreen(
                     settings.appsMode == SplitMode.INCLUDE
                 ) { onSettingsChange(settings.copy(appsMode = SplitMode.INCLUDE)) }
                 if (list.isEmpty()) EmptyListWarning()
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(Grid.small))
                 HorizontalDivider(color = Border)
             }
 
@@ -542,7 +551,7 @@ fun AppsRulesScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 24.dp)
+                            .padding(horizontal = Grid.page)
                             .clickable(enabled = blockedInstalled.isNotEmpty()) {
                                 onSettingsChange(settings.withApps(if (active) list - blockedInstalled else list + blockedInstalled))
                                 presetClicks++
@@ -553,7 +562,7 @@ fun AppsRulesScreen(
                         Text(
                             (if (active) "✓ " else "+ ") + stringResource(R.string.rules_apps_preset_blocked),
                             color = if (active) BgDark else Accent,
-                            fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold
+                            fontSize = Grid.caption, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -564,9 +573,9 @@ fun AppsRulesScreen(
                     }
                 } else {
                     Text(stringResource(R.string.rules_apps_preset_only_include), color = TextMuted, fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace, modifier = Modifier.padding(horizontal = 24.dp))
+                        fontFamily = FontFamily.Monospace, modifier = Modifier.padding(horizontal = Grid.page))
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(Grid.gap))
                 HorizontalDivider(color = Border)
             }
 
@@ -583,7 +592,7 @@ fun AppsRulesScreen(
                         focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary, cursorColor = Accent)
                 )
                 Text(stringResource(R.string.rules_apps_note), color = TextMuted, fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace, modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
+                    fontFamily = FontFamily.Monospace, modifier = Modifier.padding(horizontal = Grid.page, vertical = 4.dp))
                 HorizontalDivider(color = Border)
             }
 
@@ -612,7 +621,7 @@ private fun AppRow(app: AppInfo, selected: Boolean, onToggle: () -> Unit) {
     }
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle)
-            .padding(horizontal = 24.dp, vertical = 10.dp),
+            .padding(horizontal = Grid.page, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(modifier = Modifier.size(36.dp)) {
@@ -620,7 +629,7 @@ private fun AppRow(app: AppInfo, selected: Boolean, onToggle: () -> Unit) {
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(app.label, color = TextPrimary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(app.label, color = TextPrimary, fontSize = Grid.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(app.packageName, color = TextMuted, fontSize = 10.sp, fontFamily = FontFamily.Monospace,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

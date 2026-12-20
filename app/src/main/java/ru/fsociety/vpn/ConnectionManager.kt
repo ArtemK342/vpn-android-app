@@ -323,8 +323,12 @@ object ConnectionManager {
             }
 
             // Правила туннелирования (Правила → Сайты / Приложения) — на момент подключения
-            val rules = if (SplitTunnelingManager.supports(server.server_type)) SplitTunnelingManager.load(app)
-                        else SplitTunnelingSettings()
+            if (!DevRoutes.available(server)) return fail(str(R.string.no_relay))
+            val rules = when {
+                !SplitTunnelingManager.supports(server.server_type) -> SplitTunnelingSettings()
+                DevRoutes.ru -> RegionPolicy.load(app)
+                else -> SplitTunnelingManager.load(app)
+            }
 
             val p = when (server.server_type) {
                 "bypass" -> {

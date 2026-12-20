@@ -446,7 +446,7 @@
     <string name="home_title_blocked">Интернет заблокирован</string>
     <string name="home_sub_off">Выберите сервер или нажмите кнопку</string>
     <string name="home_servers_label">// СЕРВЕРЫ</string>
-    <string name="relay_label">Релей</string>
+    <string name="relay_label">Relay-сервер</string>
     <string name="relay_moscow">Москва</string>
     <string name="home_servers_title">Где подключиться</string>
     <string name="home_power_connect">ПОДКЛЮЧИТЬ</string>
@@ -507,4 +507,8 @@
     <string name="ks_system_active">Системная блокировка без VPN активна</string>
     <string name="ks_system_inactive">Системная блокировка без VPN выключена</string>
     <string name="ks_system_unknown">Статус системной блокировки без VPN недоступен</string>
+    <string name="no_relay">Нет маршрута через Москву. Выберите Global.</string>
+    <string name="auto_region">В RU-region исключения задаёт сервер. Для изменения своих правил выберите Global.</string>
+    <string name="sales_paused">Временно недоступно</string>
+    <string name="sales_check">Проверяем доступность…</string>
 </resources>

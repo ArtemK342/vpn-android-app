@@ -18,7 +18,9 @@ class DevRoutesTest {
             assertTrue(matchesEndpoint(DevRoutes.route(server,cfg,true), "91.188.222.230:$port"))
             assertTrue(matchesEndpoint(DevRoutes.route(server,cfg,false), if (nl) "91.124.19.60:51820" else server.endpoint))
             assertFalse(matchesEndpoint(cfg, "example.org:443"))
-            assertEquals(cfg, DevRoutes.route(server.copy(server_group="reserve"),cfg,true))
+            val reserve = server.copy(server_group="reserve")
+            assertEquals(cfg, DevRoutes.route(reserve, cfg, false))
+            assertTrue(runCatching { DevRoutes.route(reserve, cfg, true) }.isFailure)
         }
     }
 

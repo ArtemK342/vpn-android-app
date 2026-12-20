@@ -445,7 +445,7 @@
     <string name="home_title_blocked">Internet blocked</string>
     <string name="home_sub_off">Pick a server or press the button</string>
     <string name="home_servers_label">// SERVERS</string>
-    <string name="relay_label">Relay</string>
+    <string name="relay_label">Relay server</string>
     <string name="relay_moscow">Moscow</string>
     <string name="home_servers_title">Where to connect</string>
     <string name="home_power_connect">CONNECT</string>
@@ -506,4 +506,8 @@
     <string name="ks_system_active">Android blocks connections without VPN</string>
     <string name="ks_system_inactive">Android blocking without VPN is off</string>
     <string name="ks_system_unknown">Android VPN blocking status unavailable</string>
+    <string name="no_relay">No Moscow route. Choose Global.</string>
+    <string name="auto_region">RU-region uses server-managed exceptions. Choose Global to edit your own rules.</string>
+    <string name="sales_paused">Temporarily unavailable</string>
+    <string name="sales_check">Checking availability…</string>
 </resources>

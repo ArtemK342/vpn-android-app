@@ -13,6 +13,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.combinedClickable
@@ -59,7 +61,7 @@ suspend fun measurePing(serverId: String, servers: List<ServerResponse>): Int =
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val server = servers.firstOrNull { it.id == serverId } ?: return@withContext 999
         // Both region tabs share the direct (Global) latency for each server.
-        val routed = if (BuildConfig.DEBUG) DevRoutes.endpoint(server, useMoscow = false) else null
+        val routed = DevRoutes.endpoint(server, useMoscow = false)
         val parts = (routed ?: server.endpoint)?.split(":") ?: return@withContext 999
         val host = parts.firstOrNull()?.takeIf { it.isNotEmpty() } ?: return@withContext 999
         val port = parts.getOrNull(1)?.toIntOrNull() ?: 443
@@ -133,7 +135,7 @@ fun autoSelectServer(
     wireguardOnly: Boolean = false
 ): ServerResponse? =
     servers
-        .filter { it.canConnect && it.allow_auto_connect && it.server_type != "bypass" }  // режим РФ — не VPN, только вручную
+        .filter { it.canConnect && DevRoutes.available(it) && it.allow_auto_connect && it.server_type != "bypass" }  // режим РФ — не VPN, только вручную
         .filter { !it.isReserve }   // резервные — только если пользователь сам выбрал (юзер 2026-11-09)
         .filter { !wireguardOnly || it.server_type == "wireguard" }
         .minByOrNull { pings[it.id] ?: 999 }
@@ -209,7 +211,8 @@ fun HomeScreen(
     val selectedFresh = (selectedServer ?: connectedServer ?: autoSelectServer(servers, serverPings))
         ?.let { s -> servers.find { it.id == s.id } ?: s }
 
-    LaunchedEffect(servers, serverPings) {
+    LaunchedEffect(servers, serverPings, DevRoutes.ru) {
+        if (selectedServer?.let { !DevRoutes.available(it) } == true) userPickedServer = false
         // Пока пользователь не выбрал сервер вручную, выбор пересчитывается по мере прихода пингов
         if (!userPickedServer && servers.isNotEmpty() && !isConnected) {
             autoSelectServer(servers, serverPings)?.let { selectedServer = it }
@@ -221,7 +224,7 @@ fun HomeScreen(
         if (!autoConnectRequested || servers.isEmpty()) return@LaunchedEffect
         autoConnectRequested = false
         if (isConnected || isConnecting) return@LaunchedEffect
-        selectedFresh?.takeIf { it.canConnect }?.let { connect(it) }
+        selectedFresh?.takeIf { it.canConnect && DevRoutes.available(it) }?.let { connect(it) }
     }
 
     LaunchedEffect(Unit) {
@@ -249,7 +252,7 @@ fun HomeScreen(
         AlertDialog(
             onDismissRequest = { showFavoriteDialog = null },
             containerColor = Bg2,
-            title = { Text(server.displayName(lang), color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold) },
+            title = { Text(server.displayName(lang), color = TextPrimary, fontSize = Grid.body, fontWeight = FontWeight.Bold) },
             text = {
                 Column {
                     ServerMenuItem(stringResource(if (isFav) R.string.home_menu_unfavorite else R.string.home_menu_favorite), Accent) {
@@ -292,12 +295,12 @@ fun HomeScreen(
         ksBlocked -> PowerState.Blocked
         else -> PowerState.Off
     }
-    val powerEnabled = !isDisconnecting && (isConnecting || isConnected || selectedFresh?.canConnect == true)
+    val powerEnabled = !isDisconnecting && (isConnecting || isConnected || (selectedFresh?.canConnect == true && DevRoutes.available(selectedFresh)))
     val onPower = {
         when {
             // Во время подключения / переподключения кнопка — «Отмена»
             isConnecting || isConnected -> ConnectionManager.requestDisconnect()
-            else -> { selectedFresh?.takeIf { it.canConnect }?.let { connect(it) } }
+            else -> { selectedFresh?.takeIf { it.canConnect && DevRoutes.available(it) }?.let { connect(it) } }
         }
         Unit
     }
@@ -335,7 +338,7 @@ fun HomeScreen(
             .fillMaxSize()
             .graphicsLayer { translationY = pullState.distanceFraction.coerceIn(0f, 1.5f) * RefreshHeaderHeight.toPx() }
             .verticalScroll(androidx.compose.foundation.rememberScrollState())
-            .padding(start = 12.dp, end = 12.dp, top = 12.dp)
+            .padding(start = Grid.edge, end = Grid.edge, top = Grid.gap)
     ) {
 
         // Плашка технических работ (админка → Настройки → Доступ), из /app-config
@@ -343,24 +346,26 @@ fun HomeScreen(
         maintenance?.takeIf { it.enabled }?.let { m ->
             Text(
                 "⚠ " + (m.text(lang) ?: stringResource(R.string.home_maintenance_default)),
-                color = Warn, fontSize = 12.sp,
+                color = Warn, fontSize = Grid.caption,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RowShape)
                     .background(WarnSoft)
                     .padding(horizontal = 14.dp, vertical = 10.dp)
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(Grid.gap))
         }
 
         // ═══ Подключение ═══
-        Column(modifier = Modifier.fillMaxWidth().card().padding(18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.fillMaxWidth().card().padding(Grid.inset)) {
+            val config = LocalConfiguration.current
+            val stack = config.screenWidthDp / config.fontScale < 350
+            val details: @Composable (Modifier) -> Unit = { layout ->
+                Column(modifier = layout) {
                     BrandLogo()
                     Spacer(modifier = Modifier.height(10.dp))
                     SectionLabel(stringResource(R.string.home_card_label))
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(Grid.small))
                     Text(
                         stringResource(
                             when {
@@ -374,20 +379,19 @@ fun HomeScreen(
                         color = if (ksBlocked) ErrorRed else TextPrimary,
                         fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(Grid.small))
                     if (isConnected && connectedServer != null) {
                         val connectedPing = serverPings[connectedServer.id]
                         Text(
                             if (connectedPing == null || connectedPing >= 999) "● ${connectedServer.displayName(lang)}"
                             else "● ${connectedServer.displayName(lang)} · ${connectedPing}$strMs",
-                            color = Accent, fontSize = 11.sp, lineHeight = 16.sp, fontFamily = FontFamily.Monospace,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis
+                            color = Accent, fontSize = 11.sp, lineHeight = 16.sp, fontFamily = FontFamily.Monospace
                         )
                         // Флаг мог включиться после подключения — берём из свежего списка
                         val logsOn = servers.find { it.id == connectedServer.id }?.logs_enabled
                             ?: connectedServer.logs_enabled
                         if (logsOn) {
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(Grid.small))
                             Chip(stringResource(R.string.home_logs_on), ErrorRed, ErrorSoft)
                         }
                     } else {
@@ -395,12 +399,12 @@ fun HomeScreen(
                         val target = if (isConnecting) connectingTo ?: selectedFresh else selectedFresh
                         Text(
                             target?.let { "→ " + it.displayName(lang) } ?: stringResource(R.string.home_sub_off),
-                            color = TextMuted, fontSize = 11.sp, lineHeight = 16.sp, fontFamily = FontFamily.Monospace,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis
+                            color = TextMuted, fontSize = 11.sp, lineHeight = 16.sp, fontFamily = FontFamily.Monospace
                         )
                     }
                 }
-                Spacer(modifier = Modifier.width(12.dp))
+            }
+            val power: @Composable () -> Unit = {
                 PowerButton(
                     state = powerState,
                     label = stringResource(
@@ -415,13 +419,25 @@ fun HomeScreen(
                 )
             }
 
+            if (stack) {
+                details(Modifier.fillMaxWidth())
+                Spacer(Modifier.height(Grid.gap))
+                Box(Modifier.align(Alignment.CenterHorizontally)) { power() }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    details(Modifier.weight(1f))
+                    Spacer(Modifier.width(Grid.gap))
+                    power()
+                }
+            }
+
             if (statusMsg.isNotEmpty()) {
                 // Длинные ошибки переносятся, а не упираются в край экрана
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(Grid.gap))
                 Text(
                     statusMsg, color = TextMuted, fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,
-                    maxLines = 4, overflow = TextOverflow.Ellipsis
+                    softWrap = true
                 )
             }
             // Kill Switch держит интернет заблокированным — снять можно и отсюда, не только из шторки
@@ -429,7 +445,7 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(10.dp))
                 Button(
                     onClick = { ConnectionManager.unblockKillSwitch() },
-                    modifier = Modifier.fillMaxWidth().height(42.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Grid.row),
                     colors = ButtonDefaults.buttonColors(containerColor = ErrorSoft, contentColor = ErrorRed),
                     shape = BtnShape
                 ) {
@@ -454,11 +470,11 @@ fun HomeScreen(
                     fraction >= 0.8f -> Warn
                     else -> AccentFill
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(Grid.gap))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(Grid.corner)
                         .background(Surface)
                         .padding(horizontal = 12.dp, vertical = 10.dp)
                 ) {
@@ -471,7 +487,7 @@ fun HomeScreen(
                     Text(
                         stringResource(R.string.home_traffic_remaining,
                             remainingLabel, formatBytes(limit, context)),
-                        color = if (fraction >= 0.8f) barColor else TextPrimary, fontSize = 12.sp
+                        color = if (fraction >= 0.8f) barColor else TextPrimary, fontSize = Grid.caption
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Box(
@@ -485,7 +501,7 @@ fun HomeScreen(
                     }
                     // Ограничение скорости бесплатных есть только на AmneziaWG
                     if (connectedServer?.server_type == "wireguard") {
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(Grid.small))
                         Text(stringResource(R.string.home_free_speed), color = TextMuted,
                             fontSize = 9.sp, fontFamily = FontFamily.Monospace)
                     }
@@ -493,12 +509,10 @@ fun HomeScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(Grid.gap))
 
-        if (BuildConfig.DEBUG) {
-            RegionSelector(!isConnecting && !isDisconnecting, connectedServer)
-            Spacer(Modifier.height(12.dp))
-        }
+        RegionSelector(!isConnecting && !isDisconnecting, connectedServer)
+        Spacer(Modifier.height(Grid.gap))
 
         // ═══ Серверы: основные и резервные (админка → Серверы; порядок оттуда же) ═══
         val mainServers = displayedServers.filter { !it.isReserve }
@@ -565,7 +579,7 @@ fun HomeScreen(
                             if (serverListTab == 1) R.string.home_hint_long_press
                             else R.string.home_no_servers
                         ),
-                        color = TextMuted, fontSize = 12.sp,
+                        color = TextMuted, fontSize = Grid.caption,
                         fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center
                     )
                     if (serverListTab == 0) {
@@ -598,7 +612,7 @@ fun HomeScreen(
                 rows(reserveServers)
             }
         }
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(Grid.gap))
     }
     }
 }
@@ -632,7 +646,7 @@ private fun ServerRow(
             )
             .border(1.dp, if (isThisConnected) AccentLine else Color.Transparent, RowShape)
             // Недоступные (по подписке / закрытые в «Доступе» / статус из админки) не нажимаются
-            .combinedClickable(enabled = server.canConnect, onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(enabled = server.canConnect && DevRoutes.available(server), onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -643,14 +657,19 @@ private fun ServerRow(
             Text(
                 server.displayName(lang),
                 color = if (server.canConnect || isThisConnected) TextPrimary else TextMuted,
-                fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis
+                fontSize = Grid.body, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Chip(
                     when (server.server_type) {
-                        "vless"         -> "VLESS+Reality"
+                        "vless" -> when (server.vless_transport) {
+                            "xhttp" -> "VLESS · XHTTP · Xray"
+                            "ws" -> "VLESS · WS"
+                            "grpc" -> "VLESS · gRPC"
+                            "openflux", "olcrtc" -> "VLESS · ${server.vless_transport}"
+                            else -> server.vless_engine?.let { "VLESS+Reality · $it" } ?: "VLESS+Reality"
+                        }
                         "hysteria"      -> "Hysteria2"
                         "trojan"        -> "Trojan"
                         "openvpn_cloak" -> "OpenVPN+Cloak"
@@ -662,6 +681,9 @@ private fun ServerRow(
                 if (server.logs_enabled && (server.canConnect || isThisConnected)) {
                     Chip(stringResource(R.string.home_logs_on), ErrorRed, ErrorSoft)
                 }
+            }
+            if (!DevRoutes.available(server)) {
+                Text(stringResource(R.string.no_relay), color = TextMuted, fontSize = Grid.caption)
             }
             // Причина закрытия протокола / типа аккаунта (техработы уже на общей плашке)
             server.access_block?.takeIf { it.code != "maintenance" }?.text(lang)?.let {
@@ -683,41 +705,44 @@ private fun ServerRow(
             }
         }
         Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = when {
-                isThisConnected      -> stringResource(R.string.home_status_connected)
-                server.isUnavailable -> stringResource(R.string.home_status_soon)
-                !server.connectable  -> when (server.status) {
-                    "testing"     -> stringResource(R.string.home_status_test)
-                    "maintenance" -> stringResource(R.string.home_status_maintenance)
-                    else          -> stringResource(R.string.home_status_soon)
-                }
-                server.access_block != null -> stringResource(
-                    if (server.access_block.code == "maintenance") R.string.home_status_maintenance
-                    else R.string.home_status_blocked)
-                server.subscription_required -> stringResource(R.string.home_status_subscription)
-                server.hasWarning    -> "⚠ ${ping?.let { if (it >= 999) "—" else "$it$strMs" } ?: "..."}"
-                // без сервера — пинговать нечего
-                server.server_type == "bypass" -> stringResource(R.string.home_status_bypass)
-                ping == null         -> "● ..."
-                ping >= 999          -> "● —"
-                else                 -> "● $ping$strMs"
-            },
-            color = when {
-                isThisConnected      -> Accent
-                server.isUnavailable -> TextMuted
-                !server.canConnect   -> TextMuted
-                server.hasWarning    -> Warn
-                ping == null || ping >= 999 -> TextMuted
-                ping < 100  -> Accent
-                ping < 200  -> Warn
-                else        -> ErrorRed
-            },
-            fontSize = 10.sp, fontFamily = FontFamily.Monospace
-        )
-        if (isFavorite) {
-            Spacer(modifier = Modifier.width(6.dp))
-            Icon(Icons.Rounded.Star, contentDescription = null, tint = Accent, modifier = Modifier.size(15.dp))
+        Column(Modifier.fillMaxWidth(0.30f), horizontalAlignment = Alignment.End) {
+            Text(
+                textAlign = TextAlign.End,
+                text = when {
+                    isThisConnected      -> stringResource(R.string.home_status_connected)
+                    server.isUnavailable -> stringResource(R.string.home_status_soon)
+                    !server.connectable  -> when (server.status) {
+                        "testing"     -> stringResource(R.string.home_status_test)
+                        "maintenance" -> stringResource(R.string.home_status_maintenance)
+                        else          -> stringResource(R.string.home_status_soon)
+                    }
+                    server.access_block != null -> stringResource(
+                        if (server.access_block.code == "maintenance") R.string.home_status_maintenance
+                        else R.string.home_status_blocked)
+                    server.subscription_required -> stringResource(R.string.home_status_subscription)
+                    server.hasWarning    -> "⚠ ${ping?.let { if (it >= 999) "—" else "$it$strMs" } ?: "..."}"
+                    // без сервера — пинговать нечего
+                    server.server_type == "bypass" -> stringResource(R.string.home_status_bypass)
+                    ping == null         -> "● ..."
+                    ping >= 999          -> "● —"
+                    else                 -> "● $ping$strMs"
+                },
+                color = when {
+                    isThisConnected      -> Accent
+                    server.isUnavailable -> TextMuted
+                    !server.canConnect   -> TextMuted
+                    server.hasWarning    -> Warn
+                    ping == null || ping >= 999 -> TextMuted
+                    ping < 100  -> Accent
+                    ping < 200  -> Warn
+                    else        -> ErrorRed
+                },
+                fontSize = 10.sp, fontFamily = FontFamily.Monospace
+            )
+            if (isFavorite) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Icon(Icons.Rounded.Star, contentDescription = null, tint = Accent, modifier = Modifier.size(15.dp))
+            }
         }
     }
 }
@@ -725,7 +750,7 @@ private fun ServerRow(
 @Composable
 private fun ServerMenuItem(text: String, color: Color, onClick: () -> Unit) {
     Text(
-        text, color = color, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
+        text, color = color, fontSize = Grid.caption, fontFamily = FontFamily.Monospace,
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp)
     )
 }
@@ -740,34 +765,38 @@ private fun RegionSelector(enabled: Boolean, connected: ServerResponse?) {
             listOf("Global", "RU-region").forEachIndexed { index, label ->
                 val selected = (index == 1) == ru
                 Text(label, color = if (selected) Accent else TextMuted,
-                    fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold, fontSize = Grid.body,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                    modifier = Modifier.weight(1f).clip(Grid.corner)
                         .background(if (selected) Accent.copy(alpha = 0.13f) else Color.Transparent)
                         .clickable(enabled = enabled && !selected) {
                             expanded = false
                             DevRoutes.select(context, index == 1)
-                            if (connected != null && DevRoutes.endpoint(connected, ru) != null) {
-                                ConnectionManager.requestConnect(connected)
+                            if (connected != null && connected.server_type != "bypass") {
+                                if (DevRoutes.available(connected)) ConnectionManager.requestConnect(connected)
+                                else ConnectionManager.requestDisconnect()
                             }
-                        }.padding(vertical = 9.dp))
+                        }.heightIn(min = Grid.row).wrapContentHeight())
             }
         }
-        if (ru) {
+        run {
             val city = stringResource(R.string.relay_moscow)
-            Box(Modifier.align(Alignment.Start)) {
+            Box(Modifier.fillMaxWidth()) {
                 Row(
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp))
-                        .clickable(enabled = enabled) { expanded = true }
-                        .padding(start = 13.dp, end = 12.dp, top = 8.dp, bottom = 5.dp),
+                    modifier = Modifier.fillMaxWidth().clip(Grid.corner)
+                        .clickable(enabled = enabled && ru) { expanded = true }
+                        .heightIn(min = Grid.row).padding(horizontal = Grid.edge),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(stringResource(R.string.relay_label), color = TextMuted, fontSize = 12.sp)
+                    Icon(Icons.Outlined.Lan, null, tint = TextMuted, modifier = Modifier.size(Grid.arrow))
+                    Spacer(Modifier.width(Grid.small))
+                    Text(stringResource(R.string.relay_label), color = TextMuted, fontSize = Grid.caption,
+                        modifier = Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
-                    Text(city, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (ru) city else "—", color = if (ru) TextPrimary else TextMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.width(4.dp))
-                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null,
-                        tint = Accent, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null,
+                        tint = if (ru) Accent else Color.Transparent, modifier = Modifier.size(Grid.arrow))
                 }
                 DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
                     DropdownMenuItem(text = { Text(city) }, onClick = { expanded = false })

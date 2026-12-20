@@ -14,11 +14,10 @@ internal object DevRoutes {
         private set
 
     fun init(context: Context) {
-        if (BuildConfig.DEBUG) ru = context.getSharedPreferences("fsociety", 0).getBoolean(PREF, true)
+        ru = context.getSharedPreferences("fsociety", 0).getBoolean(PREF, true)
     }
 
     fun select(context: Context, useMoscow: Boolean) {
-        if (!BuildConfig.DEBUG) return
         context.getSharedPreferences("fsociety", 0).edit().putBoolean(PREF, useMoscow).apply()
         ru = useMoscow
     }
@@ -41,8 +40,12 @@ internal object DevRoutes {
         return if (port in setOf(51820, 443) && address == "$MSK:$port") "$NL:$port" else address
     }
 
+    fun available(server: ServerResponse) = !ru || server.server_type == "bypass" ||
+        (server.server_type in setOf("wireguard", "vless") && endpoint(server, true) != null)
+
     fun route(server: ServerResponse, config: String, useMoscow: Boolean = ru): String {
-        if (!BuildConfig.DEBUG || server.server_group != "main" ||
+        require(!useMoscow || endpoint(server, true) != null) { "No Moscow route" }
+        if (server.server_group != "main" ||
             server.server_type !in setOf("wireguard", "vless")) return config
         val target = endpoint(server, useMoscow) ?: if (useMoscow) error("No Moscow route") else return config
         if (server.server_type == "wireguard") {

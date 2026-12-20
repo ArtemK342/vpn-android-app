@@ -521,7 +521,7 @@ fun AppNavigation(token: String, onLogout: () -> Unit) {
                     connectedServer = connectedServer,
                     isRefreshingPings = isRefreshingPings,
                     usage = if (whitelistId != null) whitelistUsage else usage,
-                    rulesActive = splitSettings.anyActive,
+                    rulesActive = !DevRoutes.ru && splitSettings.anyActive,
                     onRefreshPings = refreshPings
                 )
                 3 -> NewsScreen()

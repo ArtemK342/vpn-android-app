@@ -185,7 +185,7 @@ fun SettingsScreen(
             Text(
                 stringResource(R.string.settings_official_site),
                 color = TextMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
+                modifier = Modifier.padding(horizontal = Grid.page, vertical = 16.dp)
             )
         }
     }
@@ -197,12 +197,12 @@ fun SettingsMenuItem(icon: @Composable () -> Unit, title: String, subtitle: Stri
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 3.dp)
+            .padding(horizontal = Grid.edge, vertical = Grid.small / 2)
             .clip(CardShape)
             .background(Bg2)
             .border(1.dp, Border, CardShape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = Grid.inset, vertical = Grid.gap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -216,10 +216,9 @@ fun SettingsMenuItem(icon: @Composable () -> Unit, title: String, subtitle: Stri
         Column(modifier = Modifier.weight(1f)) {
             Text(title, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Spacer(modifier = Modifier.height(2.dp))
-            Text(subtitle, color = TextMuted, fontSize = 12.sp, maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(subtitle, color = TextMuted, fontSize = Grid.caption)
         }
-        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = TextDim, modifier = Modifier.size(20.dp))
+        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = TextDim, modifier = Modifier.size(Grid.arrow))
     }
 }
 
@@ -230,7 +229,7 @@ fun SettingsRow(label: String, value: String) {
     ) {
         Text(label.uppercase(), color = TextMuted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
         Spacer(modifier = Modifier.height(4.dp))
-        Text(value, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = TextPrimary, fontSize = Grid.body, fontWeight = FontWeight.Bold)
     }
     Spacer(modifier = Modifier.height(8.dp))
 }
@@ -262,9 +261,9 @@ fun AccountTab(token: String, user: UserResponse?, subscription: SubscriptionRes
             text = {
                 Column {
                     Text(stringResource(if (isAnon) R.string.logout_confirm_anon else R.string.logout_confirm_text),
-                        color = TextMuted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                        color = TextMuted, fontSize = Grid.caption, fontFamily = FontFamily.Monospace)
                     if (isAnon && code.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(Grid.gap))
                         Text(code, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace,
                             modifier = Modifier.clickable { copySecret(errCtx, "fsociety code", code); copied = true })
@@ -335,7 +334,7 @@ fun AccountTab(token: String, user: UserResponse?, subscription: SubscriptionRes
                 val isAnonymous = user?.account_type == "numeric"
                 if (!isAnonymous) {
                     Text(stringResource(R.string.account_change_password), color = Accent, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(Grid.gap))
                     OutlinedTextField(
                         value = oldPassword, onValueChange = { oldPassword = it; pwError = ""; pwSuccess = "" },
                         label = { Text(stringResource(R.string.account_field_old_password), fontFamily = FontFamily.Monospace, fontSize = 11.sp) },
@@ -375,14 +374,14 @@ fun AccountTab(token: String, user: UserResponse?, subscription: SubscriptionRes
                             focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary, cursorColor = Accent)
                     )
                     if (pwError.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(Grid.small))
                         Text(pwError, color = ErrorRed, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                     }
                     if (pwSuccess.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(Grid.small))
                         Text(pwSuccess, color = Accent, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                     }
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(Grid.gap))
                     Button(
                         onClick = {
                             if (oldPassword.isBlank() || newPassword.isBlank() || newPassword2.isBlank()) {
@@ -420,13 +419,13 @@ fun AccountTab(token: String, user: UserResponse?, subscription: SubscriptionRes
                                 }
                             }
                         },
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = Grid.row),
                         enabled = !isSaving,
                         colors = ButtonDefaults.buttonColors(containerColor = AccentFill, contentColor = OnAccent),
                         shape = BtnShape
                     ) {
                         if (isSaving) CircularProgressIndicator(color = OnAccent, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        else Text(stringResource(R.string.account_btn_change_password), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        else Text(stringResource(R.string.account_btn_change_password), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = Grid.caption)
                     }
                 }
 
@@ -438,7 +437,7 @@ fun AccountTab(token: String, user: UserResponse?, subscription: SubscriptionRes
                     shape = BtnShape,
                     border = androidx.compose.foundation.BorderStroke(1.dp, ErrorRed)
                 ) {
-                    Text(stringResource(R.string.account_btn_logout), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(stringResource(R.string.account_btn_logout), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = Grid.caption)
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -456,7 +455,7 @@ fun AccountTab(token: String, user: UserResponse?, subscription: SubscriptionRes
             onDismissRequest = { confirmDelete = false },
             containerColor = Bg2,
             title = { Text(stringResource(R.string.account_delete_title), color = TextPrimary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold) },
-            text = { Text(stringResource(R.string.account_delete_text), color = TextMuted, fontFamily = FontFamily.Monospace, fontSize = 12.sp) },
+            text = { Text(stringResource(R.string.account_delete_text), color = TextMuted, fontFamily = FontFamily.Monospace, fontSize = Grid.caption) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
@@ -604,7 +603,7 @@ fun TicketsTab(token: String, onBack: () -> Unit) {
             onDismissRequest = { showLimitDialog = false },
             containerColor = Bg2,
             title = { Text(stringResource(R.string.tickets_limit_title), color = TextPrimary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold) },
-            text = { Text(limitText ?: stringResource(R.string.tickets_limit_msg), color = TextMuted, fontSize = 12.sp, fontFamily = FontFamily.Monospace) },
+            text = { Text(limitText ?: stringResource(R.string.tickets_limit_msg), color = TextMuted, fontSize = Grid.caption, fontFamily = FontFamily.Monospace) },
             confirmButton = {
                 TextButton(onClick = { showLimitDialog = false }) {
                     Text(stringResource(R.string.tickets_limit_ok), color = Accent, fontFamily = FontFamily.Monospace)
@@ -618,7 +617,7 @@ fun TicketsTab(token: String, onBack: () -> Unit) {
             onDismissRequest = { ticketToDelete = null },
             containerColor = Bg2,
             title = { Text(stringResource(R.string.tickets_delete_title), color = TextPrimary, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold) },
-            text = { Text(stringResource(R.string.tickets_delete_msg, t.subject), color = TextMuted, fontSize = 12.sp, fontFamily = FontFamily.Monospace) },
+            text = { Text(stringResource(R.string.tickets_delete_msg, t.subject), color = TextMuted, fontSize = Grid.caption, fontFamily = FontFamily.Monospace) },
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch {
@@ -641,14 +640,14 @@ fun TicketsTab(token: String, onBack: () -> Unit) {
     selectedTicket?.let { detail ->
         Column(modifier = Modifier.fillMaxSize().background(BgDark)) {
             Row(
-                modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 24.dp).padding(top = 28.dp, bottom = 12.dp),
+                modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Grid.page).padding(top = 28.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("←", color = Accent, fontSize = 18.sp, fontFamily = FontFamily.Monospace,
                     modifier = Modifier.clickable { selectedTicket = null })
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(detail.ticket.subject, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(detail.ticket.subject, color = TextPrimary, fontSize = Grid.body, fontWeight = FontWeight.Bold)
                     Text(
                         stringResource(if (detail.ticket.status == "open") R.string.tickets_open else R.string.tickets_closed),
                         color = if (detail.ticket.status == "open") Accent else TextMuted,
@@ -674,7 +673,7 @@ fun TicketsTab(token: String, onBack: () -> Unit) {
                     item {
                         Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                             if (loadingMessages) CircularProgressIndicator(color = Accent, modifier = Modifier.size(28.dp))
-                            else Text(stringResource(R.string.tickets_no_messages), color = TextMuted, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            else Text(stringResource(R.string.tickets_no_messages), color = TextMuted, fontFamily = FontFamily.Monospace, fontSize = Grid.caption)
                         }
                     }
                 }
@@ -701,7 +700,7 @@ fun TicketsTab(token: String, onBack: () -> Unit) {
                 Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = newMessage, onValueChange = { newMessage = it },
-                        placeholder = { Text(stringResource(R.string.tickets_message_hint), fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = TextMuted) },
+                        placeholder = { Text(stringResource(R.string.tickets_message_hint), fontFamily = FontFamily.Monospace, fontSize = Grid.caption, color = TextMuted) },
                         modifier = Modifier.weight(1f),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = Accent, unfocusedBorderColor = Border,
@@ -735,7 +734,7 @@ fun TicketsTab(token: String, onBack: () -> Unit) {
     }
 
     Column(modifier = Modifier.fillMaxSize().background(BgDark)) {
-        Row(modifier = Modifier.statusBarsPadding().padding(horizontal = 24.dp).padding(top = 28.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.statusBarsPadding().padding(horizontal = Grid.page).padding(top = 28.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("←", color = Accent, fontSize = 18.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.clickable { onBack() })
             Spacer(modifier = Modifier.width(16.dp))
             Text(stringResource(R.string.support_title), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -772,11 +771,11 @@ fun TicketsTab(token: String, onBack: () -> Unit) {
                                 },
                                 onLongClick = { ticketToDelete = ticket }
                             )
-                            .padding(horizontal = 24.dp, vertical = 14.dp),
+                            .padding(horizontal = Grid.page, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(ticket.subject, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(ticket.subject, color = TextPrimary, fontSize = Grid.body, fontWeight = FontWeight.Bold)
                             Text(formatMsgTime(ticket.updated_at).take(10), color = TextMuted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
                         }
                         Text(
@@ -797,14 +796,14 @@ fun TicketsTab(token: String, onBack: () -> Unit) {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/fsocietynet_agent?start=support"))
                     context.startActivity(intent)
                 }
-                .padding(horizontal = 24.dp, vertical = 14.dp),
+                .padding(horizontal = Grid.page, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("✈", fontSize = 16.sp)
             Spacer(modifier = Modifier.width(12.dp))
             Column {
-                Text(stringResource(R.string.tickets_telegram_urgent), color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.tickets_telegram_link), color = TextMuted, fontSize = 12.sp,
+                Text(stringResource(R.string.tickets_telegram_urgent), color = TextPrimary, fontSize = Grid.body, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.tickets_telegram_link), color = TextMuted, fontSize = Grid.caption,
                     textDecoration = TextDecoration.Underline)
             }
         }
@@ -818,7 +817,7 @@ fun TicketsTab(token: String, onBack: () -> Unit) {
             colors = ButtonDefaults.buttonColors(containerColor = AccentFill, contentColor = OnAccent),
             shape = BtnShape
         ) {
-            Text(stringResource(R.string.tickets_btn_new), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(stringResource(R.string.tickets_btn_new), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = Grid.caption)
         }
     }
 }
@@ -966,7 +965,7 @@ fun LanguageTab(language: String, onLanguageChange: (String) -> Unit, onBack: ()
         listOf("ru" to stringResource(R.string.lang_ru), "en" to stringResource(R.string.lang_en)).forEach { (code, label) ->
             Row(
                 modifier = Modifier.fillMaxWidth().clickable { onLanguageChange(code) }
-                    .padding(horizontal = 24.dp, vertical = 18.dp),
+                    .padding(horizontal = Grid.page, vertical = 18.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(label, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold,
@@ -1036,7 +1035,7 @@ fun KillSwitchTab(killSwitch: Boolean, onKillSwitchChange: (Boolean) -> Unit, on
                     Text("Kill Switch", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Text(
                         stringResource(if (killSwitch) R.string.killswitch_switch_enabled else R.string.killswitch_switch_disabled),
-                        color = if (killSwitch) Accent else TextMuted, fontSize = 12.sp
+                        color = if (killSwitch) Accent else TextMuted, fontSize = Grid.caption
                     )
                 }
                 Switch(
@@ -1058,7 +1057,7 @@ fun KillSwitchTab(killSwitch: Boolean, onKillSwitchChange: (Boolean) -> Unit, on
                 Text(
                     stringResource(R.string.ks_additional),
                     color = Accent,
-                    fontSize = 12.sp,
+                    fontSize = Grid.caption,
                     fontFamily = FontFamily.Monospace
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -1070,7 +1069,7 @@ fun KillSwitchTab(killSwitch: Boolean, onKillSwitchChange: (Boolean) -> Unit, on
                 )
             }
             if (additionalExpanded) {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(Grid.gap))
                 Text(stringResource(R.string.killswitch_note), color = TextMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -1085,13 +1084,13 @@ fun KillSwitchTab(killSwitch: Boolean, onKillSwitchChange: (Boolean) -> Unit, on
                 TextButton(onClick = {
                     try { ctx.startActivity(Intent(AndroidSettings.ACTION_VPN_SETTINGS)) }
                     catch (e: Exception) { AppErrors.log("open vpn settings", e) }
-                }) { Text(stringResource(R.string.ks_android_settings), color = Accent, fontFamily = FontFamily.Monospace, fontSize = 12.sp) }
+                }) { Text(stringResource(R.string.ks_android_settings), color = Accent, fontFamily = FontFamily.Monospace, fontSize = Grid.caption) }
             }
             // Только DEV-сборка: настоящий обрыв (движок туннеля останавливается сам) — проверить Kill Switch
             if (BuildConfig.DEBUG) {
                 Spacer(modifier = Modifier.height(16.dp))
                 TextButton(onClick = { ConnectionManager.debugSimulateDrop() }) {
-                    Text("DEV: симулировать обрыв", color = ErrorRed, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                    Text("DEV: симулировать обрыв", color = ErrorRed, fontFamily = FontFamily.Monospace, fontSize = Grid.caption)
                 }
             }
         }
@@ -1138,7 +1137,7 @@ fun BackgroundModeTab(backgroundMode: Boolean, onBackgroundModeChange: (Boolean)
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.background_switch_label), color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.background_switch_sub), color = TextMuted, fontSize = 12.sp)
+                    Text(stringResource(R.string.background_switch_sub), color = TextMuted, fontSize = Grid.caption)
                 }
                 Switch(
                     checked = backgroundMode,
@@ -1192,7 +1191,7 @@ fun AutoReconnectTab(autoReconnect: Boolean, onAutoReconnectChange: (Boolean) ->
                     Text(stringResource(R.string.autoreconnect_title), color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Text(
                         stringResource(if (autoReconnect) R.string.autoreconnect_switch_enabled else R.string.autoreconnect_switch_disabled),
-                        color = if (autoReconnect) Accent else TextMuted, fontSize = 12.sp
+                        color = if (autoReconnect) Accent else TextMuted, fontSize = Grid.caption
                     )
                 }
                 Switch(
@@ -1332,10 +1331,10 @@ fun UpdateTab(onBack: () -> Unit) {
             Text(stringResource(R.string.update_title), color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         }
         // Вкладки: «Вручную» / «Автоматически»
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = Grid.page)) {
             listOf(R.string.update_tab_manual, R.string.update_tab_auto).forEachIndexed { i, res ->
                 Column(modifier = Modifier.weight(1f).clickable { tab = i }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(res), color = if (tab == i) Accent else TextMuted, fontSize = 12.sp,
+                    Text(stringResource(res), color = if (tab == i) Accent else TextMuted, fontSize = Grid.caption,
                         fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(vertical = 10.dp))
                     Box(modifier = Modifier.fillMaxWidth().height(2.dp).background(if (tab == i) Accent else Border))
@@ -1354,7 +1353,7 @@ fun UpdateTab(onBack: () -> Unit) {
             if (tab == 1) {
                 // ── Автоматически ──
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.update_auto_switch), color = TextPrimary, fontSize = 14.sp,
+                    Text(stringResource(R.string.update_auto_switch), color = TextPrimary, fontSize = Grid.body,
                         modifier = Modifier.weight(1f))
                     Switch(
                         checked = autoUpdate,
@@ -1411,7 +1410,7 @@ fun UpdateTab(onBack: () -> Unit) {
                 }
                 checkError.isNotEmpty() -> {
                     Text(checkError, color = ErrorRed, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(Grid.gap))
                     TextButton(onClick = { scope.launch { check() } }) {
                         Text(stringResource(R.string.update_retry), color = Accent, fontFamily = FontFamily.Monospace)
                     }
@@ -1420,14 +1419,14 @@ fun UpdateTab(onBack: () -> Unit) {
                     val info = updateInfo!!
                     SettingsRow(label = stringResource(R.string.update_new_version), value = info.latestVersion)
                     if (tab == 0 && info.releaseNotes.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(Grid.gap))
                         Text(stringResource(R.string.update_whats_new), color = Accent, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(plainReleaseNotes(info.releaseNotes, context), color = TextMuted, fontSize = 12.sp)
+                        Spacer(modifier = Modifier.height(Grid.small))
+                        Text(plainReleaseNotes(info.releaseNotes, context), color = TextMuted, fontSize = Grid.caption)
                     }
                     if (tab == 0 && info.downloadUrl.isNotEmpty()) {
                         // Прямая ссылка на APK последнего релиза (можно скачать браузером)
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(Grid.gap))
                         Text(stringResource(R.string.update_apk_link), color = Accent, fontSize = 11.sp,
                             fontFamily = FontFamily.Monospace,
                             textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
@@ -1442,7 +1441,7 @@ fun UpdateTab(onBack: () -> Unit) {
 
                     if (downloadProgress in 0..99) {
                         Text(stringResource(R.string.update_downloading, downloadProgress),
-                            color = TextMuted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                            color = TextMuted, fontSize = Grid.caption, fontFamily = FontFamily.Monospace)
                         Spacer(modifier = Modifier.height(8.dp))
                         LinearProgressIndicator(
                             progress = { downloadProgress / 100f },
@@ -1457,7 +1456,7 @@ fun UpdateTab(onBack: () -> Unit) {
                         val ready = apk
                         if (ready != null) {
                             // Уже скачано: установщик можно запускать сколько угодно раз
-                            Text(stringResource(R.string.update_ready), color = Accent, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                            Text(stringResource(R.string.update_ready), color = Accent, fontSize = Grid.caption, fontFamily = FontFamily.Monospace)
                             Spacer(modifier = Modifier.height(8.dp))
                         }
                         Button(
@@ -1469,7 +1468,7 @@ fun UpdateTab(onBack: () -> Unit) {
                             Text(
                                 if (ready != null) stringResource(R.string.update_btn_install)
                                 else stringResource(R.string.update_btn, formatBytes(info.sizeBytes, context)),
-                                fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 12.sp
+                                fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = Grid.caption
                             )
                         }
                         if (ready != null) {
@@ -1516,12 +1515,12 @@ fun ProtocolRow(name: String, subtitle: String, enabled: Boolean, onClick: () ->
     Row(
         modifier = Modifier.fillMaxWidth()
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(horizontal = Grid.page, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(name, color = if (enabled) TextPrimary else TextMuted, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = TextMuted, fontSize = 12.sp)
+            Text(subtitle, color = TextMuted, fontSize = Grid.caption)
         }
         if (enabled) {
             Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = TextMuted, modifier = Modifier.size(20.dp))
@@ -1607,7 +1606,7 @@ fun Hysteria2SettingsTab(onBack: () -> Unit) {
                         focusedLabelColor = Accent, unfocusedLabelColor = TextMuted,
                         focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary, cursorColor = Accent)
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(Grid.gap))
                 Text(
                     stringResource(R.string.proto_speed_hint),
                     color = TextMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace
@@ -1635,7 +1634,7 @@ fun CcModeOption(title: String, subtitle: String, selected: Boolean, onClick: ()
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(title, color = if (selected) Accent else TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = TextMuted, fontSize = 12.sp)
+            Text(subtitle, color = TextMuted, fontSize = Grid.caption)
         }
         if (selected) {
             Text("✓", color = Accent, fontSize = 16.sp, fontFamily = FontFamily.Monospace)
@@ -1666,7 +1665,7 @@ fun LoggingTab(onBack: () -> Unit) {
         }
         HorizontalDivider(color = Border)
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
-            Text(stringResource(R.string.log_desc), color = TextMuted, fontSize = 12.sp)
+            Text(stringResource(R.string.log_desc), color = TextMuted, fontSize = Grid.caption)
             Spacer(modifier = Modifier.height(16.dp))
             listOf(
                 Triple(LogMode.OFF, R.string.log_off, R.string.log_off_desc),
@@ -1684,7 +1683,7 @@ fun LoggingTab(onBack: () -> Unit) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(stringResource(R.string.log_size, formatBytes(size, context)), color = TextMuted,
                     fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(Grid.gap))
                 Button(
                     onClick = {
                         if (busy) return@Button
@@ -1701,7 +1700,7 @@ fun LoggingTab(onBack: () -> Unit) {
                     shape = BtnShape
                 ) {
                     if (busy) CircularProgressIndicator(color = OnAccent, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Text(stringResource(R.string.log_send), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    else Text(stringResource(R.string.log_send), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = Grid.caption)
                 }
                 TextButton(onClick = { AppLog.clear(context); size = AppLog.sizeBytes(context) },
                     modifier = Modifier.fillMaxWidth()) {
@@ -1734,7 +1733,7 @@ fun OptionsTab(
         }
         HorizontalDivider(color = Border)
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
-            Text(stringResource(descRes), color = TextMuted, fontSize = 12.sp)
+            Text(stringResource(descRes), color = TextMuted, fontSize = Grid.caption)
             Spacer(modifier = Modifier.height(16.dp))
             options.forEach { (key, title, desc) ->
                 CcModeOption(stringResource(title), stringResource(desc), selected == key) {
@@ -1843,7 +1842,7 @@ fun WhitelistLinksTab(onBack: () -> Unit) {
         }
         HorizontalDivider(color = Border)
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
-            Text(stringResource(R.string.wl_desc), color = TextMuted, fontSize = 12.sp)
+            Text(stringResource(R.string.wl_desc), color = TextMuted, fontSize = Grid.caption)
             Spacer(modifier = Modifier.height(20.dp))
             Text(stringResource(R.string.wl_vk_label), color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Spacer(modifier = Modifier.height(4.dp))
@@ -1888,9 +1887,9 @@ fun WhitelistLinksTab(onBack: () -> Unit) {
                     }.padding(vertical = 6.dp))
                 mrMsg?.let { Spacer(modifier = Modifier.width(12.dp)); Text(it, color = TextMuted, fontSize = 11.sp) }
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(Grid.gap))
             Text(stringResource(R.string.wl_mailru_login_help), color = TextMuted, fontSize = 11.sp)
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(Grid.small))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (mrLogged) {
                     Text("✓ " + stringResource(R.string.wl_mailru_logged), color = TextPrimary, fontSize = 13.sp)
