@@ -31,12 +31,12 @@ class DevRoutesTest {
             PingProbe("91.124.19.60:443", false) to 999,
             PingProbe("91.188.222.230:443", false) to 31,
             PingProbe("178.236.244.169:443", false) to 80,
-            PingProbe("91.188.222.230:9443", false) to 92
+            PingProbe("91.188.222.230:19443", false) to 92
         ))
         assertEquals(mapOf(awg.id to 999, vless.id to 999, fi.id to 80), pings.forRegion(servers, false))
         assertEquals(mapOf(awg.id to 31, vless.id to 31, fi.id to 92), pings.forRegion(servers, true))
         assertEquals("91.188.222.230:443", DevRoutes.pingTarget(awg, true))
-        assertEquals("91.188.222.230:9443", DevRoutes.pingTarget(fi, true))
+        assertEquals("91.188.222.230:19443", DevRoutes.pingTarget(fi, true))
     }
 
     @Test fun amneziaTargetsAndCache() {
@@ -59,7 +59,7 @@ class DevRoutesTest {
     }
 
     @Test fun vlessKeepsTlsAndCredentials() {
-        val ports = mapOf("70703012-7549-4149-a7b1-6623b32fa24b" to 9443,
+        val ports = mapOf("70703012-7549-4149-a7b1-6623b32fa24b" to 19443,
             "184b4b93-cb08-4912-89cc-c8543ae3bdd7" to 9444,
             "a71f7b53-8d3d-4f5b-bf57-c7fdecbd2e70" to 443)
         for ((id,port) in ports) {

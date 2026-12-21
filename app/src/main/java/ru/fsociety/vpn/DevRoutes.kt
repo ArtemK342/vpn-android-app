@@ -39,7 +39,7 @@ internal object DevRoutes {
             "7553fcdd-359d-4483-bf40-776385d8bc23" -> 51822
             "12f5b360-be34-4a13-b8ab-7ee4c629d705" -> 51823
             "fe9e3e1c-a438-4d82-be55-01817568d54c" -> 51820
-            "70703012-7549-4149-a7b1-6623b32fa24b" -> 9443
+            "70703012-7549-4149-a7b1-6623b32fa24b" -> 19443
             "184b4b93-cb08-4912-89cc-c8543ae3bdd7" -> 9444
             "a71f7b53-8d3d-4f5b-bf57-c7fdecbd2e70" -> 443
             else -> return null
@@ -59,7 +59,7 @@ internal object DevRoutes {
         // Measure the path to the same host through its existing TCP forward.
         return when (relay.substringAfterLast(':')) {
             "51820" -> "$MSK:443"
-            "51821" -> "$MSK:9443"
+            "51821" -> "$MSK:19443"
             "51822" -> "$MSK:9444"
             "51823" -> "$MSK:9445"
             else -> null
