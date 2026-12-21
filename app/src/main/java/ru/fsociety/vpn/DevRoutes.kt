@@ -52,6 +52,7 @@ internal object DevRoutes {
             "51820" -> "$MSK:443"
             "51821" -> "$MSK:9443"
             "51822" -> "$MSK:9444"
+            "51823" -> "$MSK:9445"
             else -> null
         }
     }
