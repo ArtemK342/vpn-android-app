@@ -436,7 +436,7 @@ object ConnectionManager {
                 "vless", "hysteria", "trojan" -> startSingbox(p, VpnOptions.patchSingbox(app,
                     if (p.rules.sitesActive) SplitTunnelingManager.applySiteRules(p.config, p.rules, BypassManager.directDns(app),
                         userspaceTun = DevRoutes.ru)
-                    else p.config))
+                    else p.config, userspaceTun = p.type == "vless"))
                 "wireguard_proxy" -> startWireGuardProxy(p)
                 "openvpn_cloak" -> startOpenVpn(p)
                 else -> startWireGuard(p, startedAt)

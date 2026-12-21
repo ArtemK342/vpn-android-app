@@ -58,8 +58,15 @@ object VpnOptions {
     }
 
     /** Конфиг sing-box: DNS через VPN (сервер с detour «proxy») — выбранный. */
-    fun patchSingbox(ctx: Context, configJson: String): String = try {
+    fun patchSingbox(ctx: Context, configJson: String, userspaceTun: Boolean = false): String = try {
         val root = JSONObject(configJson)
+        if (userspaceTun) {
+            val inbounds = root.optJSONArray("inbounds")
+            if (inbounds != null) for (i in 0 until inbounds.length()) {
+                val inbound = inbounds.optJSONObject(i) ?: continue
+                if (inbound.optString("type") == "tun") inbound.put("stack", "gvisor")
+            }
+        }
         val servers = root.optJSONObject("dns")?.optJSONArray("servers")
         if (servers != null) {
             for (i in 0 until servers.length()) {
