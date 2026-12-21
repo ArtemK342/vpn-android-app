@@ -15,9 +15,14 @@ class RegionPolicyTest {
         assertFalse(RegionPolicy(1, emptyList(), emptyList()).settings().anyActive)
     }
 
+    @Test fun acceptsRussianZones() {
+        val zones = listOf("ru", "xn--p1ai", "su")
+        assertEquals(zones.toSet(), RegionPolicy(1, emptyList(), zones).settings().sites)
+    }
+
     @Test fun rejectMalformedPolicy() {
         val empty = RegionPolicy(1, emptyList(), emptyList())
-        for (invalid in listOf("0.0.0.0/0", "vk.com/path", "example.org:443", "999.1.1.1", "ru", "app:org.test")) {
+        for (invalid in listOf("0.0.0.0/0", "vk.com/path", "example.org:443", "999.1.1.1", "com", "app:org.test")) {
             assertTrue(invalid, runCatching { empty.copy(sites = listOf(invalid)).settings() }.isFailure)
         }
         assertTrue(runCatching { empty.copy(version = 2).settings() }.isFailure)

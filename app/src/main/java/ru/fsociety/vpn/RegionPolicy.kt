@@ -11,8 +11,8 @@ data class RegionPolicy(val version: Int, val apps: List<String>, val sites: Lis
         val pkg = Regex("""[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+""")
         require(apps.all { it.length <= 255 && pkg.matches(it) })
         require(sites.all {
-            it.length <= 253 && it.contains('.') && SplitTunnelingManager.normalizeSite(it) == it &&
-                (!it.contains('/') || it.substringAfter('/').toInt() in 1..31)
+            (it in setOf("ru", "xn--p1ai", "su") || (it.length <= 253 && it.contains('.') && SplitTunnelingManager.normalizeSite(it) == it &&
+                (!it.contains('/') || it.substringAfter('/').toInt() in 1..31)))
         })
         return SplitTunnelingSettings(appsEnabled = true, appsExcluded = apps.toSet(),
             sitesEnabled = true, sitesExcluded = sites.toSet())
