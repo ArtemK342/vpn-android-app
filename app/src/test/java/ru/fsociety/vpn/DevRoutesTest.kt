@@ -13,13 +13,17 @@ class DevRoutesTest {
         val fi = ServerResponse(id = "70703012-7549-4149-a7b1-6623b32fa24b",
             server_type = "vless", endpoint = "178.236.244.169:443")
         val servers = listOf(awg, vless, fi)
-        val pings = RoutePings(mapOf("91.124.19.60:51820" to 999, "91.124.19.60:443" to 999,
-            "91.188.222.230:51820" to 37, "91.188.222.230:443" to 31, "178.236.244.169:443" to 80))
+        val pings = RoutePings(mapOf(
+            PingProbe("91.124.19.60:51820", true) to 999,
+            PingProbe("91.124.19.60:443", false) to 999,
+            PingProbe("91.188.222.230:443", false) to 31,
+            PingProbe("178.236.244.169:443", false) to 80,
+            PingProbe("91.188.222.230:9443", false) to 92
+        ))
         assertEquals(mapOf(awg.id to 999, vless.id to 999, fi.id to 80), pings.forRegion(servers, false))
-        assertEquals(mapOf(awg.id to 37, vless.id to 31, fi.id to 80), pings.forRegion(servers, true))
-        for (server in listOf(awg, vless)) for (ru in listOf(false, true)) {
-            assertEquals(DevRoutes.endpoint(server, ru), DevRoutes.pingTarget(server, ru))
-        }
+        assertEquals(mapOf(awg.id to 31, vless.id to 31, fi.id to 92), pings.forRegion(servers, true))
+        assertEquals("91.188.222.230:443", DevRoutes.pingTarget(awg, true))
+        assertEquals("91.188.222.230:9443", DevRoutes.pingTarget(fi, true))
     }
 
     @Test fun amneziaTargetsAndCache() {

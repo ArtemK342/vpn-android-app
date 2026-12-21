@@ -40,10 +40,24 @@ internal object DevRoutes {
         return if (port in setOf(51820, 443) && address == "$MSK:$port") "$NL:$port" else address
     }
 
-    // The catalog already points NL at Moscow. Only Global replaces that address.
-    // Other locations keep their direct latency instead of showing the relay's ping.
-    fun pingTarget(server: ServerResponse, useMoscow: Boolean): String? =
-        if (useMoscow) server.endpoint else endpoint(server, false) ?: server.endpoint
+    fun pingTarget(server: ServerResponse, useMoscow: Boolean): String? {
+        if (server.server_type == "bypass") return null
+        if (!useMoscow) return endpoint(server, false) ?: server.endpoint
+        val relay = endpoint(server, true) ?: return null
+        if (server.server_type == "vless") return relay
+        if (server.server_type != "wireguard") return null
+
+        // Measure the path to the same host through its existing TCP forward.
+        return when (relay.substringAfterLast(':')) {
+            "51820" -> "$MSK:443"
+            "51821" -> "$MSK:9443"
+            "51822" -> "$MSK:9444"
+            else -> null
+        }
+    }
+
+    fun directProbeCanUseAlternatePorts(server: ServerResponse): Boolean =
+        server.server_type != "vless"
 
     fun available(server: ServerResponse) = !ru || server.server_type == "bypass" ||
         (server.server_type in setOf("wireguard", "vless") && endpoint(server, true) != null)
@@ -68,10 +82,17 @@ internal object DevRoutes {
     }
 }
 
-internal class RoutePings(private val byTarget: Map<String, Int> = emptyMap()) {
+internal data class PingProbe(val address: String, val alternatePorts: Boolean)
+
+internal fun ServerResponse.pingProbe(useMoscow: Boolean): PingProbe? =
+    DevRoutes.pingTarget(this, useMoscow)?.let {
+        PingProbe(it, !useMoscow && DevRoutes.directProbeCanUseAlternatePorts(this))
+    }
+
+internal class RoutePings(private val results: Map<PingProbe, Int> = emptyMap()) {
     fun forRegion(servers: List<ServerResponse>, useMoscow: Boolean): Map<String, Int> =
         servers.mapNotNull { server ->
-            val target = DevRoutes.pingTarget(server, useMoscow) ?: return@mapNotNull null
-            byTarget[target]?.let { server.id to it }
+            val probe = server.pingProbe(useMoscow)
+            server.id to if (probe == null) 999 else (results[probe] ?: return@mapNotNull null)
         }.toMap()
 }

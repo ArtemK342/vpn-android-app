@@ -60,9 +60,9 @@ fun formatBytes(bytes: Long, context: Context): String {
     }
 }
 
-private suspend fun measurePing(address: String): Int =
+private suspend fun measurePing(probe: PingProbe): Int =
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val parts = address.split(":")
+        val parts = probe.address.split(":")
         val host = parts.firstOrNull()?.takeIf { it.isNotEmpty() } ?: return@withContext 999
         val port = parts.getOrNull(1)?.toIntOrNull() ?: 443
         fun tcpPing(p: Int): Int? = try {
@@ -70,6 +70,7 @@ private suspend fun measurePing(address: String): Int =
             java.net.Socket().use { it.connect(java.net.InetSocketAddress(host, p), 2000) }
             (System.currentTimeMillis() - start).toInt()
         } catch (_: Exception) { null }
+        if (!probe.alternatePorts) return@withContext tcpPing(port) ?: 999
         // Все порты проверяются одновременно (раньше по очереди, до 3×2 с на сервер),
         // результат берётся в порядке приоритета: порт сервера → 443 → 22.
         kotlinx.coroutines.coroutineScope {
@@ -144,7 +145,7 @@ fun autoSelectServer(
 internal suspend fun measureAllPings(servers: List<ServerResponse>): RoutePings =
     kotlinx.coroutines.coroutineScope {
         val targets = servers.flatMap { server ->
-            listOfNotNull(DevRoutes.pingTarget(server, false), DevRoutes.pingTarget(server, true))
+            listOfNotNull(server.pingProbe(false), server.pingProbe(true))
         }.distinct()
         val results = targets.map { address -> async { address to measurePing(address) } }.awaitAll().toMap()
         RoutePings(results)
