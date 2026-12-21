@@ -283,7 +283,7 @@ data class ExternalSubResponse(val url: String = "")
 // ── Интерфейс API ──
 
 interface ApiService {
-    @GET("ru-region?zones=true")
+    @GET("ru-region?zones=true&expanded=true")
     suspend fun regionPolicy(): RegionPolicy
 
     @GET("web-sales")

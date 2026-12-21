@@ -7,7 +7,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 data class RegionPolicy(val version: Int, val apps: List<String>, val sites: List<String>) {
     fun settings(): SplitTunnelingSettings {
-        require(version == 1 && apps.size + sites.size <= 1000)
+        require(version == 1 && apps.size + sites.size <= 3000)
         val pkg = Regex("""[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+""")
         require(apps.all { it.length <= 255 && pkg.matches(it) })
         require(sites.all {
