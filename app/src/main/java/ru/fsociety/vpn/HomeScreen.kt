@@ -620,11 +620,13 @@ private fun ServerRow(
             Text(
                 server.displayName(lang),
                 color = if ((server.canConnect && DevRoutes.available(server)) || isThisConnected) TextPrimary else TextMuted,
-                fontSize = Grid.body, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold
+                fontSize = Grid.body, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = if (server.isReserve) 1 else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Chip(protocolLabel(server))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f, fill = false)) { Chip(protocolLabel(server)) }
                 // Сервис без логов; если на доступном сервере их временно включили — видно сразу
                 if (server.logs_enabled && (server.canConnect || isThisConnected)) {
                     Chip(stringResource(R.string.home_logs_on), ErrorRed, ErrorSoft)
