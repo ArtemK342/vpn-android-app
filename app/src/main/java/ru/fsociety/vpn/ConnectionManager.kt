@@ -434,7 +434,8 @@ object ConnectionManager {
             when (p.type) {
                 "bypass" -> startSingbox(p, p.config)
                 "vless", "hysteria", "trojan" -> startSingbox(p, VpnOptions.patchSingbox(app,
-                    if (p.rules.sitesActive) SplitTunnelingManager.applySiteRules(p.config, p.rules, BypassManager.directDns(app))
+                    if (p.rules.sitesActive) SplitTunnelingManager.applySiteRules(p.config, p.rules, BypassManager.directDns(app),
+                        userspaceTun = DevRoutes.ru)
                     else p.config))
                 "wireguard_proxy" -> startWireGuardProxy(p)
                 "openvpn_cloak" -> startOpenVpn(p)
@@ -550,7 +551,8 @@ object ConnectionManager {
             val wg = withTurn(p, p.config) ?: return false
             if (!VpnManager.connectProxy(app, VpnOptions.patchWg(app, wg), port, user, pass)) return false
             val config = VpnOptions.patchSingbox(app,
-                SplitTunnelingManager.awgProxyConfig(port, user, pass, p.rules, BypassManager.directDns(app)))
+                SplitTunnelingManager.awgProxyConfig(port, user, pass, p.rules, BypassManager.directDns(app),
+                    userspaceTun = DevRoutes.ru))
             ok = startSingbox(p, config)
         } finally {
             if (!ok) withContext(NonCancellable) { VpnManager.disconnect() }

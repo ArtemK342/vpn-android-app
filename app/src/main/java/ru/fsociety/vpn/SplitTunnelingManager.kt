@@ -312,9 +312,18 @@ object SplitTunnelingManager {
      * так «прямые» сайты получают адреса, как без VPN (местные CDN, банки), а сайты через VPN —
      * через VPN (провайдер не подменит ответ).
      */
-    fun applySiteRules(configJson: String, s: SplitTunnelingSettings, directDns: String): String {
+    fun applySiteRules(configJson: String, s: SplitTunnelingSettings, directDns: String,
+                       userspaceTun: Boolean = false): String {
         if (!s.sitesActive) return configJson
         val root = JSONObject(configJson)
+        // Avoid the Android system stack's TUN forwarder binding in RU-region.
+        if (userspaceTun) {
+            val inbounds = root.optJSONArray("inbounds")
+            if (inbounds != null) for (i in 0 until inbounds.length()) {
+                val inbound = inbounds.optJSONObject(i) ?: continue
+                if (inbound.optString("type") == "tun") inbound.put("stack", "gvisor")
+            }
+        }
         val domains = s.sites.filterNot { isIpRule(it) || isAppRule(it) }.sorted()
         val cidrs = s.sites.filter(::isIpRule).map(::cidr).sorted()
         val packages = s.sites.filter(::isAppRule).map { it.removePrefix(APP_PREFIX) }.sorted()
@@ -371,7 +380,8 @@ object SplitTunnelingManager {
      * Конфиг sing-box для AmneziaWG с правилами сайтов: VPN-интерфейс у sing-box, выход «proxy» —
      * локальный SOCKS5 AmneziaWG (127.0.0.1, случайный порт и пароль), остальное — напрямую.
      */
-    fun awgProxyConfig(port: Int, user: String, pass: String, s: SplitTunnelingSettings, directDns: String): String {
+    fun awgProxyConfig(port: Int, user: String, pass: String, s: SplitTunnelingSettings,
+                       directDns: String, userspaceTun: Boolean = false): String {
         val base = JSONObject()
             .put("log", JSONObject().put("level", "warn"))
             .put("dns", JSONObject().put("servers", JSONArray().put(
@@ -395,7 +405,7 @@ object SplitTunnelingManager {
                     .put(JSONObject().put("action", "sniff"))
                     .put(JSONObject().put("ip_is_private", true).put("outbound", "direct")))
                 .put("final", "proxy"))
-        return applySiteRules(base.toString(), s, directDns)
+        return applySiteRules(base.toString(), s, directDns, userspaceTun)
     }
 
     /**
