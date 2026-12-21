@@ -650,9 +650,10 @@ private fun ServerRow(
             }
         }
         Spacer(modifier = Modifier.width(8.dp))
-        Box(Modifier.fillMaxWidth(0.30f), contentAlignment = Alignment.CenterEnd) {
+        Row(Modifier.fillMaxWidth(0.30f), horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically) {
             Text(
-                modifier = Modifier.padding(vertical = 14.dp),
+                modifier = Modifier.weight(1f, fill = false),
                 textAlign = TextAlign.End,
                 text = when {
                     isThisConnected      -> stringResource(R.string.home_status_connected)
@@ -687,8 +688,9 @@ private fun ServerRow(
                 fontSize = 10.sp, fontFamily = FontFamily.Monospace
             )
             if (isFavorite) {
+                Spacer(Modifier.width(6.dp))
                 Icon(Icons.Rounded.Star, contentDescription = null, tint = Accent,
-                    modifier = Modifier.align(Alignment.TopEnd).size(14.dp))
+                    modifier = Modifier.size(14.dp))
             }
         }
     }
