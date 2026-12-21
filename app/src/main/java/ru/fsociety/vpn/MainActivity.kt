@@ -322,16 +322,17 @@ fun App(context: android.content.Context) {
 fun AppNavigation(token: String, onLogout: () -> Unit) {
     var selectedTab by remember { mutableStateOf(0) }
 
-    var servers by remember { mutableStateOf<List<ServerResponse>>(emptyList()) }
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    val cachedServers = remember(appContext) { ProfileCache.servers(appContext) }
+    var servers by remember { mutableStateOf(cachedServers.orEmpty()) }
     var measurements by remember { mutableStateOf(RoutePings()) }
     val serverPings = remember(servers, measurements, DevRoutes.ru) {
         measurements.forRegion(servers, DevRoutes.ru)
     }
-    val appContext = androidx.compose.ui.platform.LocalContext.current
     // Сохранённый профиль — сразу, без «Загрузка…»; ниже обновляется с сервера
     var user by remember { mutableStateOf(ProfileCache.user(appContext)) }
     var subscription by remember { mutableStateOf(ProfileCache.subscription(appContext)) }
-    var isLoadingServers by remember { mutableStateOf(true) }
+    var isLoadingServers by remember { mutableStateOf(cachedServers == null) }
     var isLoadingSettings by remember { mutableStateOf(user == null) }
     var isRefreshingPings by remember { mutableStateOf(false) }
     var usage by remember { mutableStateOf<UsageResponse?>(null) }
@@ -391,7 +392,9 @@ fun AppNavigation(token: String, onLogout: () -> Unit) {
             scope.launch {
                 try {
                     try {
-                        servers = withRetry(2) { ApiClient.service.getServers("Bearer $token") }
+                        val result = withRetry(2) { ApiClient.service.getServers("Bearer $token") }
+                        ProfileCache.saveServers(appContext, result)
+                        servers = result
                     } catch (e: Exception) {
                         android.util.Log.w("AppNavigation", "refresh servers failed: ${e.message}")
                     }
@@ -421,6 +424,7 @@ fun AppNavigation(token: String, onLogout: () -> Unit) {
         scope.launch {
             try {
                 val result = withRetry { ApiClient.service.getServers("Bearer $token") }
+                ProfileCache.saveServers(appContext, result)
                 servers = result
                 // Туннель поднят, а состояние пустое (подключение из шторки до запуска процесса UI) —
                 // показываем последний сервер из списка по сохранённому имени
@@ -428,10 +432,10 @@ fun AppNavigation(token: String, onLogout: () -> Unit) {
                     result.firstOrNull { it.displayName(language) == VpnManager.connectedServerName }
                         ?.let { ConnectionManager.connectedServer.value = it }
                 }
-                scope.launch { measurements = measureAllPings(result) }
             } catch (e: Exception) {
                 handleAuthError(e)
             } finally { isLoadingServers = false }
+            measurements = measureAllPings(servers)
         }
         scope.launch {
             try {

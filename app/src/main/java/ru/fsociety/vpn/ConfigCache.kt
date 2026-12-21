@@ -98,6 +98,14 @@ object ProfileCache {
     fun subscription(context: Context): SubscriptionResponse? =
         read(context, "cached_subscription", SubscriptionResponse::class.java)
 
+    fun servers(context: Context): List<ServerResponse>? =
+        read(context, "cached_servers", Array<ServerResponse>::class.java)?.toList()
+
+    fun saveServers(context: Context, servers: List<ServerResponse>) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString("cached_servers", gson.toJson(servers)).apply()
+    }
+
     fun save(context: Context, user: UserResponse?, subscription: SubscriptionResponse?) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
             if (user != null) putString("cached_user", gson.toJson(user))
@@ -137,6 +145,7 @@ object ProfileCache {
     fun clear(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.edit().apply {
+            remove("cached_servers")
             remove("cached_user"); remove("cached_subscription"); remove("cached_tickets")
             prefs.all.keys.filter { it.startsWith(TICKET_PREFIX) }.forEach { remove(it) }
         }.apply()
