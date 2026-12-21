@@ -44,8 +44,8 @@
     <string name="err_unknown">Something went wrong</string>
     <string name="login_error_not_verified">Email not verified — check your inbox</string>
     <string name="login_error_blocked">Account is blocked</string>
-    <string name="home_tab_all">All servers</string>
-    <string name="home_tab_favorites">Favorites</string>
+    <string name="home_tab_all">ALL</string>
+    <string name="home_tab_favorites">FAVORITES</string>
     <string name="home_disconnected">○ Disconnected</string>
     <string name="home_traffic_remaining">Remaining: %1$s of %2$s</string>
     <string name="home_add_favorite">Add to favorites?</string>

@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.verticalScroll
@@ -272,32 +273,8 @@ fun HomeScreen(
     }
     val pullState = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
 
-    // Экран прокручивается целиком: блоки серверов по высоте списка, длинный уходит вниз
-    PullToRefreshBox(
-        isRefreshing = userRefresh,
-        onRefresh = { userRefresh = true; onRefreshPings() },
-        state = pullState,
-        modifier = Modifier.fillMaxSize().background(BgDark),
-        indicator = {
-            // Своя полоса вместо круглой кнопки Material: экран съезжает вниз и открывает её
-            RefreshHeader(
-                state = pullState,
-                refreshing = userRefresh,
-                pullHint = stringResource(R.string.home_pull_hint),
-                releaseHint = stringResource(R.string.home_pull_release),
-                refreshingHint = stringResource(R.string.home_pull_refreshing),
-                modifier = Modifier.align(Alignment.TopCenter)
-            )
-        }
-    ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer { translationY = pullState.distanceFraction.coerceIn(0f, 1.5f) * RefreshHeaderHeight.toPx() }
-            .verticalScroll(androidx.compose.foundation.rememberScrollState())
-            .padding(start = Grid.edge, end = Grid.edge, top = Grid.gap)
-    ) {
-
+    Column(Modifier.fillMaxSize().background(BgDark).padding(horizontal = Grid.edge)) {
+        Spacer(Modifier.height(Grid.gap))
         // Плашка технических работ (админка → Настройки → Доступ), из /app-config
         val maintenance by ApiClient.maintenance.collectAsState()
         maintenance?.takeIf { it.enabled }?.let { m ->
@@ -468,105 +445,136 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(Grid.gap))
 
-        RegionSelector(!isConnecting && !isDisconnecting && ConnectionManager.pending.value == null, connectedServer)
-        Spacer(Modifier.height(Grid.gap))
-
-        // ═══ Серверы: основные и резервные (админка → Серверы; порядок оттуда же) ═══
-        val mainServers = displayedServers.filter { !it.isReserve }
-        val reserveServers = displayedServers.filter { it.isReserve }
-        val onServerClick: (ServerResponse) -> Unit = { server ->
-            // Уже подключены (или подключаемся) к этому серверу — ничего не делаем
-            // (раньше переподключал); к другому — ConnectionManager сам отменит
-            // текущее подключение / погасит текущий туннель
-            val isThisConnected = connectedServer?.id == server.id && isConnected
-            val busyWithThis = isConnecting && connectingTo?.id == server.id
-            if (!isThisConnected && !busyWithThis && !isDisconnecting) {
-                selectedServer = server
-                userPickedServer = true
-                connect(server)
+        PullToRefreshBox(
+            isRefreshing = userRefresh,
+            onRefresh = { userRefresh = true; onRefreshPings() },
+            state = pullState,
+            modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
+            indicator = {
+                // Своя полоса вместо круглой кнопки Material: экран съезжает вниз и открывает её
+                RefreshHeader(
+                    state = pullState,
+                    refreshing = userRefresh,
+                    pullHint = stringResource(R.string.home_pull_hint),
+                    releaseHint = stringResource(R.string.home_pull_release),
+                    refreshingHint = stringResource(R.string.home_pull_refreshing),
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
             }
-        }
-        val rows: @Composable (List<ServerResponse>) -> Unit = { list ->
-            Column(modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 8.dp)) {
-                list.forEach { server ->
-                    key(server.id) {
-                        ServerRow(
-                            server = server,
-                            ping = serverPings[server.id],
-                            isThisConnected = connectedServer?.id == server.id && isConnected,
-                            isSelected = selectedServer?.id == server.id,
-                            isFavorite = favoriteServers.contains(server.id),
-                            lang = lang,
-                            strMs = strMs,
-                            onClick = { onServerClick(server) },
-                            onLongClick = { showFavoriteDialog = server }
-                        )
-                    }
-                }
-            }
-        }
-
-        Column(modifier = Modifier.fillMaxWidth().card()) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = Grid.inset, vertical = Grid.gap)) {
-                SectionLabel(stringResource(R.string.home_servers_label))
-                Spacer(Modifier.height(3.dp))
-                Text(stringResource(R.string.home_servers_title), color = TextPrimary,
-                    fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+        ) {
+            Column(
+                Modifier.fillMaxSize()
+                    .graphicsLayer { translationY = pullState.distanceFraction.coerceIn(0f, 1.5f) * RefreshHeaderHeight.toPx() }
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
+            ) {
+                RegionSelector(!isConnecting && !isDisconnecting && ConnectionManager.pending.value == null, connectedServer)
                 Spacer(Modifier.height(Grid.gap))
-                ServerFilter(serverListTab) { serverListTab = it }
-            }
-            when {
-                isLoadingServers -> Box(modifier = Modifier.fillMaxWidth().height(140.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Accent, modifier = Modifier.size(32.dp))
-                }
-                displayedServers.isEmpty() -> Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    if (serverListTab == 1) {
-                        Icon(Icons.Rounded.Star, null, tint = Accent, modifier = Modifier.size(28.dp))
-                        Spacer(Modifier.height(Grid.gap))
+
+                // ═══ Серверы: основные и резервные (админка → Серверы; порядок оттуда же) ═══
+                val mainServers = displayedServers.filter { !it.isReserve }
+                val reserveServers = displayedServers.filter { it.isReserve }
+                val onServerClick: (ServerResponse) -> Unit = { server ->
+                    // Уже подключены (или подключаемся) к этому серверу — ничего не делаем
+                    // (раньше переподключал); к другому — ConnectionManager сам отменит
+                    // текущее подключение / погасит текущий туннель
+                    val isThisConnected = connectedServer?.id == server.id && isConnected
+                    val busyWithThis = isConnecting && connectingTo?.id == server.id
+                    if (!isThisConnected && !busyWithThis && !isDisconnecting) {
+                        selectedServer = server
+                        userPickedServer = true
+                        connect(server)
                     }
-                    Text(
-                        stringResource(
-                            if (serverListTab == 1) R.string.home_hint_long_press
-                            else R.string.home_no_servers
-                        ),
-                        color = TextMuted, fontSize = Grid.caption,
-                        fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center
-                    )
-                    if (serverListTab == 0) {
-                        TextButton(onClick = onRefreshPings, enabled = !isRefreshingPings) {
-                            Text(stringResource(R.string.home_refresh), color = Accent, fontFamily = FontFamily.Monospace)
+                }
+                val rows: @Composable (List<ServerResponse>) -> Unit = { list ->
+                    Column(modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 8.dp)) {
+                        list.forEach { server ->
+                            key(server.id) {
+                                ServerRow(
+                                    server = server,
+                                    ping = serverPings[server.id],
+                                    isThisConnected = connectedServer?.id == server.id && isConnected,
+                                    isSelected = selectedServer?.id == server.id,
+                                    isFavorite = favoriteServers.contains(server.id),
+                                    lang = lang,
+                                    strMs = strMs,
+                                    onClick = { onServerClick(server) },
+                                    onLongClick = { showFavoriteDialog = server }
+                                )
+                            }
                         }
                     }
                 }
-                // Все серверы сейчас в резерве (или избранные — только среди резервных)
-                mainServers.isEmpty() && serverListTab == 0 -> Text(
-                    stringResource(R.string.home_main_empty), color = TextMuted, fontSize = 11.sp,
-                    lineHeight = 15.sp, fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 16.dp)
-                )
-                else -> rows(mainServers)
-            }
-        }
 
-        if (!isLoadingServers && reserveServers.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(28.dp))   // заметный отступ между основными и резервными (юзер 2026-11-12)
-            Column(modifier = Modifier.fillMaxWidth().card()) {
-                Column(modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 8.dp)) {
-                    SectionLabel(stringResource(R.string.home_reserve_label))
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(stringResource(R.string.home_reserve_title), color = TextPrimary,
-                        fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
-                    Text(stringResource(R.string.home_reserve_sub), color = TextMuted,
-                        fontSize = 11.sp, lineHeight = 15.sp, fontFamily = FontFamily.Monospace)
+                Column(modifier = Modifier.fillMaxWidth().card()) {
+                    Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        SectionLabel(stringResource(R.string.home_servers_label))
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(stringResource(R.string.home_servers_title), color = TextPrimary,
+                            fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Segmented(
+                        listOf(stringResource(R.string.home_tab_all), "★ " + stringResource(R.string.home_tab_favorites)),
+                        serverListTab
+                    ) { serverListTab = it }
                 }
-                rows(reserveServers)
+                when {
+                        isLoadingServers -> Box(modifier = Modifier.fillMaxWidth().height(140.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = Accent, modifier = Modifier.size(32.dp))
+                        }
+                        displayedServers.isEmpty() -> Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            if (serverListTab == 1) {
+                                Icon(Icons.Rounded.Star, null, tint = Accent, modifier = Modifier.size(28.dp))
+                                Spacer(Modifier.height(Grid.gap))
+                            }
+                            Text(
+                                stringResource(
+                                    if (serverListTab == 1) R.string.home_hint_long_press
+                                    else R.string.home_no_servers
+                                ),
+                                color = TextMuted, fontSize = Grid.caption,
+                                fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center
+                            )
+                            if (serverListTab == 0) {
+                                TextButton(onClick = onRefreshPings, enabled = !isRefreshingPings) {
+                                    Text(stringResource(R.string.home_refresh), color = Accent, fontFamily = FontFamily.Monospace)
+                                }
+                            }
+                        }
+                        // Все серверы сейчас в резерве (или избранные — только среди резервных)
+                        mainServers.isEmpty() && serverListTab == 0 -> Text(
+                            stringResource(R.string.home_main_empty), color = TextMuted, fontSize = 11.sp,
+                            lineHeight = 15.sp, fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 16.dp)
+                        )
+                        else -> rows(mainServers)
+                    }
+                }
+
+                if (!isLoadingServers && reserveServers.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(28.dp))   // заметный отступ между основными и резервными (юзер 2026-11-12)
+                    Column(modifier = Modifier.fillMaxWidth().card()) {
+                        Column(modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 8.dp)) {
+                            SectionLabel(stringResource(R.string.home_reserve_label))
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(stringResource(R.string.home_reserve_title), color = TextPrimary,
+                                fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.home_reserve_sub), color = TextMuted,
+                                fontSize = 11.sp, lineHeight = 15.sp, fontFamily = FontFamily.Monospace)
+                        }
+                        rows(reserveServers)
+                    }
+                }
+                Spacer(modifier = Modifier.height(Grid.gap))
             }
         }
-        Spacer(modifier = Modifier.height(Grid.gap))
-    }
     }
 }
 
@@ -709,18 +717,18 @@ private fun RegionSelector(enabled: Boolean, connected: ServerResponse?) {
     val ru = DevRoutes.ru
     var expanded by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().card().padding(5.dp)) {
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.align(Alignment.CenterHorizontally).fillMaxWidth(0.9f).height(IntrinsicSize.Min)) {
             listOf("Global", "RU-region").forEachIndexed { index, label ->
                 val selected = (index == 1) == ru
                 Text(label, color = if (selected) Accent else TextMuted,
-                    fontWeight = FontWeight.SemiBold, fontSize = Grid.body,
+                    fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).clip(Grid.corner)
                         .background(if (selected) Accent.copy(alpha = 0.13f) else Color.Transparent)
                         .clickable(enabled = enabled && !selected) {
                             expanded = false
                             changeRegion(context, index == 1, connected)
-                        }.heightIn(min = Grid.row).wrapContentHeight())
+                        }.fillMaxHeight().heightIn(min = 44.dp).wrapContentHeight())
             }
         }
         if (ru) {

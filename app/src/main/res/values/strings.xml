@@ -44,8 +44,8 @@
     <string name="err_unknown">Что-то пошло не так</string>
     <string name="login_error_not_verified">Email не подтверждён — проверьте почту</string>
     <string name="login_error_blocked">Аккаунт заблокирован</string>
-    <string name="home_tab_all">Все серверы</string>
-    <string name="home_tab_favorites">Избранные</string>
+    <string name="home_tab_all">ВСЕ</string>
+    <string name="home_tab_favorites">ИЗБРАННЫЕ</string>
     <string name="home_disconnected">○ Отключён</string>
     <string name="home_traffic_remaining">Осталось %1$s из %2$s</string>
     <string name="home_add_favorite">Добавить в избранное?</string>
