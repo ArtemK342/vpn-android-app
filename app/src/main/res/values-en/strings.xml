@@ -540,4 +540,5 @@
     <string name="selected_apps">Selected apps</string>
     <string name="selected_sites">Selected sites in VPN apps</string>
     <string name="selected_both">Only selected sites in selected apps</string>
+    <string name="home_whitelist_group">Whitelist</string>
 </resources>

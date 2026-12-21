@@ -13,6 +13,14 @@ internal object DevRoutes {
     var ru by mutableStateOf(true)
         private set
 
+    private val directWhitelistIds = setOf(
+        "f518316f-2d38-4174-b19b-1d115f474076",
+        "57b6116d-31f6-46e3-b606-31f2301c1cf4"
+    )
+
+    fun isDirectWhitelist(server: ServerResponse): Boolean =
+        server.is_whitelist && server.id in directWhitelistIds
+
     fun init(context: Context) {
         ru = context.getSharedPreferences("fsociety", 0).getBoolean(PREF, true)
     }
@@ -42,6 +50,7 @@ internal object DevRoutes {
 
     fun pingTarget(server: ServerResponse, useMoscow: Boolean): String? {
         if (server.server_type == "bypass") return null
+        if (isDirectWhitelist(server)) return server.endpoint
         if (!useMoscow) return endpoint(server, false) ?: server.endpoint
         val relay = endpoint(server, true) ?: return null
         if (server.server_type == "vless") return relay
@@ -60,10 +69,11 @@ internal object DevRoutes {
     fun directProbeCanUseAlternatePorts(server: ServerResponse): Boolean =
         server.server_type != "vless"
 
-    fun available(server: ServerResponse) = !ru || server.server_type == "bypass" ||
+    fun available(server: ServerResponse) = !ru || isDirectWhitelist(server) || server.server_type == "bypass" ||
         (server.server_type in setOf("wireguard", "vless") && endpoint(server, true) != null)
 
     fun route(server: ServerResponse, config: String, useMoscow: Boolean = ru): String {
+        if (isDirectWhitelist(server)) return config
         require(!useMoscow || endpoint(server, true) != null) { "No Moscow route" }
         if (server.server_group != "main" ||
             server.server_type !in setOf("wireguard", "vless")) return config

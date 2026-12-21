@@ -541,4 +541,5 @@
     <string name="selected_apps">Выбранные приложения</string>
     <string name="selected_sites">Выбранные сайты в приложениях VPN</string>
     <string name="selected_both">Только выбранные сайты в выбранных приложениях</string>
+    <string name="home_whitelist_group">Белый список</string>
 </resources>

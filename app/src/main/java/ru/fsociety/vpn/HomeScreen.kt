@@ -137,7 +137,7 @@ fun autoSelectServer(
 ): ServerResponse? =
     servers
         .filter { it.canConnect && DevRoutes.available(it) && it.allow_auto_connect && it.server_type != "bypass" }  // режим РФ — не VPN, только вручную
-        .filter { !it.isReserve }   // резервные — только если пользователь сам выбрал (юзер 2026-11-09)
+        .filter { !it.isReserve && !DevRoutes.isDirectWhitelist(it) }   // резервные — только если пользователь сам выбрал (юзер 2026-11-09)
         .filter { !wireguardOnly || it.server_type == "wireguard" }
         .minByOrNull { pings[it.id] ?: 999 }
 
@@ -475,8 +475,8 @@ fun HomeScreen(
                 Spacer(Modifier.height(Grid.gap))
 
                 // ═══ Серверы: основные и резервные (админка → Серверы; порядок оттуда же) ═══
-                val mainServers = displayedServers.filter { !it.isReserve }
-                val reserveServers = displayedServers.filter { it.isReserve }
+                val (whitelistServers, otherServers) = displayedServers.partition(DevRoutes::isDirectWhitelist)
+                val (reserveServers, mainServers) = otherServers.partition { it.isReserve }
                 val onServerClick: (ServerResponse) -> Unit = { server ->
                     // Уже подключены (или подключаемся) к этому серверу — ничего не делаем
                     // (раньше переподключал); к другому — ConnectionManager сам отменит
@@ -561,6 +561,19 @@ fun HomeScreen(
                             modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 16.dp)
                         )
                         else -> rows(mainServers)
+                    }
+                }
+
+                if (!isLoadingServers && whitelistServers.isNotEmpty()) {
+                    Spacer(Modifier.height(Grid.gap))
+                    Column(Modifier.fillMaxWidth().card()) {
+                        Text(
+                            stringResource(R.string.home_whitelist_group),
+                            modifier = Modifier.padding(start = Grid.inset, end = Grid.edge, top = 14.dp, bottom = 8.dp),
+                            color = TextPrimary, fontSize = 15.sp, lineHeight = 20.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        rows(whitelistServers)
                     }
                 }
 
@@ -787,7 +800,7 @@ internal fun changeRegion(context: Context, ru: Boolean, connected: ServerRespon
     if (ConnectionManager.isConnecting.value || ConnectionManager.isDisconnecting.value ||
         ConnectionManager.pending.value != null || ru == DevRoutes.ru) return
     val vpn = connected?.takeUnless { it.server_type == "bypass" }
-    if (ru && vpn != null && DevRoutes.endpoint(vpn, true) == null) {
+    if (ru && vpn != null && !DevRoutes.isDirectWhitelist(vpn) && DevRoutes.endpoint(vpn, true) == null) {
         android.widget.Toast.makeText(context, R.string.no_relay, android.widget.Toast.LENGTH_LONG).show()
         return
     }

@@ -5,6 +5,19 @@ import org.junit.Test
 import com.google.gson.JsonParser
 
 class DevRoutesTest {
+    @Test fun whitelistPairKeepsItsOwnTransportInBothModes() {
+        for (id in listOf("f518316f-2d38-4174-b19b-1d115f474076", "57b6116d-31f6-46e3-b606-31f2301c1cf4")) {
+            val server = ServerResponse(id = id, is_whitelist = true, server_group = "reserve",
+                server_type = "vless", endpoint = "example.org:443")
+            assertTrue(DevRoutes.isDirectWhitelist(server))
+            assertEquals("config", DevRoutes.route(server, "config", true))
+            assertEquals("config", DevRoutes.route(server, "config", false))
+            assertEquals(server.endpoint, DevRoutes.pingTarget(server, true))
+            assertEquals(server.endpoint, DevRoutes.pingTarget(server, false))
+            assertFalse(DevRoutes.isDirectWhitelist(server.copy(id = "another-whitelist")))
+        }
+    }
+
     @Test fun nlLatencyDoesNotLeakAcrossModesOrProtocols() {
         val awg = ServerResponse(id = "fe9e3e1c-a438-4d82-be55-01817568d54c",
             name = "Meppel", endpoint = "91.188.222.230:51820")
