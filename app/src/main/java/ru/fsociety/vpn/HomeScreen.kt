@@ -567,12 +567,12 @@ fun HomeScreen(
                 if (!isLoadingServers && whitelistServers.isNotEmpty()) {
                     Spacer(Modifier.height(Grid.gap))
                     Column(Modifier.fillMaxWidth().card()) {
-                        Text(
-                            stringResource(R.string.home_whitelist_group),
-                            modifier = Modifier.padding(start = Grid.inset, end = Grid.edge, top = 14.dp, bottom = 8.dp),
-                            color = TextPrimary, fontSize = 15.sp, lineHeight = 20.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        Column(Modifier.fillMaxWidth().padding(start = Grid.inset, end = Grid.edge, top = 14.dp, bottom = 8.dp)) {
+                            SectionLabel(stringResource(R.string.home_whitelist_label))
+                            Spacer(Modifier.height(3.dp))
+                            Text(stringResource(R.string.home_whitelist_group), color = TextPrimary,
+                                fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+                        }
                         rows(whitelistServers)
                     }
                 }

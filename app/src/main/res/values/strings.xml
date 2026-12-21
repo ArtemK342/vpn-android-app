@@ -445,17 +445,17 @@
     <string name="home_title_off">Не защищено</string>
     <string name="home_title_blocked">Интернет заблокирован</string>
     <string name="home_sub_off">Выберите сервер или нажмите кнопку</string>
-    <string name="home_servers_label">// СЕРВЕРЫ</string>
+    <string name="home_servers_label">// ВЫБОР СЕРВЕРА</string>
     <string name="relay_label">Relay-сервер</string>
     <string name="relay_moscow">Москва</string>
-    <string name="home_servers_title">Где подключиться</string>
+    <string name="home_servers_title">Локации</string>
     <string name="home_power_connect">ПОДКЛЮЧИТЬ</string>
     <string name="home_power_disconnect">ОТКЛЮЧИТЬ</string>
     <string name="home_pull_hint">Потяните, чтобы обновить</string>
     <string name="home_pull_release">Отпустите — обновим</string>
     <string name="home_pull_refreshing">Обновляем серверы и пинг…</string>
-    <string name="home_reserve_label">// РЕЗЕРВ</string>
-    <string name="home_reserve_title">Резервные серверы</string>
+    <string name="home_reserve_label">// ДОПОЛНИТЕЛЬНО</string>
+    <string name="home_reserve_title">Резерв</string>
     <string name="home_reserve_sub">Если основные не подключаются</string>
     <string name="home_main_empty">Основных серверов сейчас нет — выберите резервный ниже</string>
     <string name="shop_anon_account">анонимный аккаунт</string>
@@ -541,5 +541,6 @@
     <string name="selected_apps">Выбранные приложения</string>
     <string name="selected_sites">Выбранные сайты в приложениях VPN</string>
     <string name="selected_both">Только выбранные сайты в выбранных приложениях</string>
-    <string name="home_whitelist_group">Белый список</string>
+    <string name="home_whitelist_group">Белые списки</string>
+    <string name="home_whitelist_label">// БЕТА</string>
 </resources>
