@@ -9,7 +9,9 @@ import com.google.gson.JsonParser
 internal object DevRoutes {
     private const val MSK = "91.188.222.230"
     private const val NL = "91.124.19.60"
-    private const val PREF = "dev_ru_region"
+    // Старый ключ использовался до перехода на обновлённый RU-region.
+    // Новый ключ начинает с RU-region и после первого выбора хранит режим пользователя.
+    private const val PREF = "connection_ru_region"
     var ru by mutableStateOf(true)
         private set
 
