@@ -174,7 +174,10 @@ fun HomeScreen(
     val statusMsg by ConnectionManager.statusMsg
     val pending by ConnectionManager.pending
     val context = LocalContext.current
-    var serverListTab by remember { mutableStateOf(0) }
+    val serverListPrefs = remember(context) { context.getSharedPreferences("fsociety", Context.MODE_PRIVATE) }
+    var serverListTab by remember(serverListPrefs) {
+        mutableStateOf(if (serverListPrefs.getBoolean("show_favorite_servers", false)) 1 else 0)
+    }
     var favoriteServers by remember { mutableStateOf(Favorites.load(context)) }
     var showFavoriteDialog by remember { mutableStateOf<ServerResponse?>(null) }
     val lang = context.getSharedPreferences("fsociety", android.content.Context.MODE_PRIVATE)
@@ -494,7 +497,6 @@ fun HomeScreen(
                                     ping = serverPings[server.id],
                                     isThisConnected = connectedServer?.id == server.id && isConnected,
                                     isSelected = selectedServer?.id == server.id,
-                                    isFavorite = favoriteServers.contains(server.id),
                                     lang = lang,
                                     strMs = strMs,
                                     onClick = { onServerClick(server) },
@@ -520,7 +522,10 @@ fun HomeScreen(
                     Segmented(
                         listOf(stringResource(R.string.home_tab_all), "★ " + stringResource(R.string.home_tab_favorites)),
                         serverListTab
-                    ) { serverListTab = it }
+                    ) { tab ->
+                        serverListTab = tab
+                        serverListPrefs.edit().putBoolean("show_favorite_servers", tab == 1).apply()
+                    }
                 }
                 when {
                         isLoadingServers -> Box(modifier = Modifier.fillMaxWidth().height(140.dp), contentAlignment = Alignment.Center) {
@@ -586,7 +591,6 @@ private fun ServerRow(
     ping: Int?,
     isThisConnected: Boolean,
     isSelected: Boolean,
-    isFavorite: Boolean,
     lang: String,
     strMs: String,
     onClick: () -> Unit,
@@ -689,11 +693,6 @@ private fun ServerRow(
                 },
                 fontSize = 10.sp, fontFamily = FontFamily.Monospace
             )
-            if (isFavorite) {
-                Spacer(Modifier.width(6.dp))
-                Icon(Icons.Rounded.Star, contentDescription = null, tint = Accent,
-                    modifier = Modifier.size(14.dp))
-            }
         }
     }
 }
